@@ -58,9 +58,6 @@
       background: #0b0e12; border: 1px solid var(--border); border-radius: 8px;
       padding: 16px; overflow-x: auto; font-size: 0.84rem; color: #d1d9e0; max-height: 440px;
     }
-    img.preview {
-      max-width: 100%; border-radius: 8px; border: 1px solid var(--border); margin-top: 14px;
-    }
     .hidden { display: none; }
 
     /* Estilos de conversación tipo chat para el reporte */
@@ -102,12 +99,31 @@
       font-size: 0.75rem; font-weight: 700; text-transform: uppercase;
       letter-spacing: 0.04em; color: var(--muted); margin-bottom: 4px;
     }
-    .chat-flag {
-      margin-top: 10px; font-size: 0.84rem;
+    .chat-footer {
+      margin-top: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.84rem;
     }
+    .chat-flag { font-size: 0.84rem; }
     .flag-ok { color: var(--ok); }
     .flag-warn { color: var(--warn); }
     .flag-err { color: #fca5a5; }
+    a.shot-link {
+      color: #93c5fd;
+      text-decoration: none;
+      border: 1px solid rgba(147, 197, 253, 0.35);
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: rgba(59, 130, 246, 0.1);
+      font-size: 0.8rem;
+    }
+    a.shot-link:hover {
+      background: rgba(59, 130, 246, 0.22);
+    }
     details summary {
       cursor: pointer; color: var(--muted); font-size: 0.9rem; user-select: none;
     }
@@ -183,12 +199,6 @@
           <div id="chatConversationList">
             <p class="muted">Todavía no hay una conversación cargada.</p>
           </div>
-        </div>
-
-        <!-- Captura final -->
-        <div id="captureContainer" class="hidden">
-          <h3 style="margin-top:20px;">Captura Final de Pantalla</h3>
-          <img id="captureImg" class="preview" alt="Captura final QA Agent" />
         </div>
 
         <!-- JSON técnico colapsable -->
@@ -331,6 +341,13 @@
         .replace(/"/g, "&quot;");
     }
 
+    function normalizarRutaCaptura(ruta = "") {
+      if (!ruta) return "";
+      const limpia = String(ruta).trim().replace(/^(\.\.\/)+/, "./");
+      const conCache = limpia.includes("?") ? `${limpia}&t=${Date.now()}` : `${limpia}?t=${Date.now()}`;
+      return escaparHTML(conCache);
+    }
+
     function extraerRespuestaEleonora(extracto = "") {
       const limpio = String(extracto).replace(/\\n/g, "\n");
       const partes = limpio.split(/Eleonora said:\s*/i);
@@ -357,7 +374,8 @@
           mensajeUsuario: "(Apertura / Carga inicial de Eleonora)",
           motivoEnvio: data.saludo_inicial.vio_respuesta_nueva ? "Respuesta nueva detectada" : "Sin respuesta nueva",
           extracto: data.saludo_inicial.extracto_pantalla || "",
-          interrupcion: null
+          interrupcion: null,
+          captura: data.saludo_inicial.captura || data.saludo_inicial.captura_relativa || data.saludo_inicial.screenshot || ""
         });
       }
 
@@ -371,7 +389,8 @@
             mensajeUsuario: caso.mensaje_enviado || "(sin mensaje enviado)",
             motivoEnvio: caso.motivo || (caso.enviado_ok === false ? "No enviado" : "Enviado"),
             extracto: caso.extracto_pantalla || "",
-            interrupcion: caso.interrupcion || null
+            interrupcion: caso.interrupcion || null,
+            captura: caso.captura || caso.captura_relativa || caso.screenshot || caso.imagen || ""
           });
         });
       }
@@ -395,8 +414,12 @@
         if (item.interrupcion) {
           diagnostico = `<div class="chat-flag flag-warn">⚠ Interrupción detectada: ${escaparHTML(item.interrupcion)}</div>`;
         } else if (!esOk) {
-          diagnostico = `<div class="chat-flag flag-err">✕ El caso terminó con estado "${escaparHTML(item.estado)}". Revisá el extracto o la captura.</div>`;
+          diagnostico = `<div class="chat-flag flag-err">✕ El caso terminó con estado "${escaparHTML(item.estado)}". Revisá el extracto.</div>`;
         }
+
+        const linkCaptura = item.captura
+          ? `<a class="shot-link" href="${normalizarRutaCaptura(item.captura)}" target="_blank" rel="noopener noreferrer">🖼 Ver captura (${escaparHTML(item.id)})</a>`
+          : "";
 
         return `
           <div class="chat-case ${cardClass}">
@@ -415,7 +438,10 @@
               <div class="bubble-label">Eleonora</div>
               <div>${escaparHTML(respuestaBot || "(Sin respuesta visible en el extracto)")}</div>
             </div>
-            ${diagnostico}
+            <div class="chat-footer">
+              ${diagnostico}
+              ${linkCaptura}
+            </div>
           </div>
         `;
       }).join("");
@@ -439,13 +465,6 @@
           `Suite: <strong>${escaparHTML(data.suite || "-")}</strong> · Estado general: ${badgeEstado} · Timestamp: <strong>${escaparHTML(data.timestamp || "-")}</strong>`;
 
         renderizarReporteComoChat(data);
-
-        if (data.captura_relativa) {
-          const img = document.getElementById("captureImg");
-          const cleanPath = data.captura_relativa.replace(/^(\.\.\/)+/, "./");
-          img.src = `${cleanPath}?t=${Date.now()}`;
-          document.getElementById("captureContainer").classList.remove("hidden");
-        }
       } catch (err) {
         document.getElementById("reportSummary").textContent = "No se pudo leer reports/latest_report.json todavía.";
         document.getElementById("chatConversationList").innerHTML =
