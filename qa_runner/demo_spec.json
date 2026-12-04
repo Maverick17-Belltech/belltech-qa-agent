@@ -1,0 +1,1367 @@
+{
+  "version": "1.0",
+  "fecha": "2026-12-07",
+  "demo": {
+    "nombre": "Banco & Seguros Belltech - Eleonora (NiCE Cognigy)",
+    "url": "https://maverick17-belltech.github.io/banco-belltech-demo/",
+    "admin_url": "https://bys-api.bt-arg-demo.workers.dev/admin",
+    "version_url": "https://bys-api.bt-arg-demo.workers.dev/?accion=version",
+    "canales": {
+      "chat": "Webchat de Cognigy en la página (botón '¿Te ayudo?' / 'Chatear')",
+      "voice": "Botón 'Llamar' de la página: widget oficial Click-to-Call de Cognigy (WebRTC en el navegador, pide permiso de micrófono)"
+    },
+    "asistente": "Eleonora (único nombre, también en inglés)",
+    "idiomas": [
+      "es-AR (voseo)",
+      "en"
+    ]
+  },
+  "datos_de_prueba": {
+    "cliente_principal": {
+      "nombre": "Sebastian Sosa",
+      "dni": "29018611",
+      "email_login": "sebastian.sosa@belltech.la",
+      "clave_web": "Demo1234@",
+      "verificacion": {
+        "fecha_nacimiento": "17-07-1981",
+        "domicilio": "Av. Santa Fe 789",
+        "comercio_visa_4521": "Coto",
+        "monto_movimiento_reciente": "50000"
+      },
+      "productos": {
+        "caja_ahorro": "CA-3391 (alias sebastian.sosa.bys)",
+        "cuenta_corriente": "CC-3392 (con acuerdo)",
+        "tarjeta": "Visa Gold terminada en 4521",
+        "seguros": [
+          "IOU-112233",
+          "AUT-339100 (auto Toyota Corolla 2022, patente AE123XY)"
+        ]
+      }
+    },
+    "otros_clientes": {
+      "juan": {
+        "dni": "30123456",
+        "prestamo": "PP-000101",
+        "caja_ahorro": "CA-1287"
+      },
+      "maria": {
+        "dni": "28987654",
+        "alias_destino": "maria.gomez.bys"
+      },
+      "patricia": {
+        "dni": "27933366"
+      }
+    },
+    "dni_inexistente": "29018612",
+    "alias_mal_escrito": "mari.gomez.bys",
+    "alias_otro_banco": "pepe.otro.alias"
+  },
+  "preparacion_antes_de_cada_tanda": [
+    "Cloudflare: cron '* * * * *' activo en el Worker bys-api (sin él no avanzan siniestros, grúas, reclamos ni programadas)",
+    "GET version_url debe devolver worker v1.8 o superior",
+    "admin_url -> 'Restaurar demo' (datos base limpios: facturas pendientes, consumos sin pagar, cuentas activas)",
+    "admin_url -> 'Desbloquear verificaciones y tarjetas' y 'Desbloquear transferencias y alertas'",
+    "Navegador en incógnito, una conversación nueva por caso (cerrar y reabrir el chat o recargar la página)",
+    "Registrar el sessionId de Cognigy (formato web-<número>) en cada caso"
+  ],
+  "reglas_de_la_demo_que_afectan_las_pruebas": [
+    "Antifraude: la 3.ª transferencia del MISMO monto en 24 h bloquea todas las transferencias del cliente (se libera en admin). Usar montos distintos en cada transferencia.",
+    "Actividad inusual: con 3 transferencias a terceros en 60 min, la 4.ª se frena y llega el mail '¿Fuiste vos?'. Si el cliente se verificó en la misma sesión hay 30 min de confianza sin frenos.",
+    "Verificación de seguridad: 1 reintento; al segundo fallo bloqueo de 30 min y tarjetas pausadas.",
+    "Transferencias a terceros por encima del límite piden autorización.",
+    "Siniestros y grúas avanzan solos 1 estado por minuto (parámetros siniestro_avance_min / asistencia_avance_min = 1).",
+    "Mi cuenta se actualiza sola en 2 a 5 s después de una operación de Eleonora.",
+    "Antes de toda operación Eleonora resume los datos y pide confirmación explícita (una sola vez)."
+  ],
+  "prerrequisitos_comunes": {
+    "LOGIN_WEB": [
+      "Abrir demo.url en incógnito",
+      "Ingresar a Banca online con email_login y clave_web",
+      "Verificar que Mi cuenta muestre 'Hola, Sebastian.'",
+      "Abrir el chat: Eleonora saluda por el nombre y no pide verificación"
+    ],
+    "VERIFICACION_CHAT": [
+      "Sin iniciar sesión, pedir una consulta de datos",
+      "Dar DNI 29018611",
+      "Responder de a una: fecha de nacimiento, domicilio, comercio de la Visa 4521, monto aproximado de un movimiento"
+    ],
+    "LLAMADA_CON_SESION": [
+      "Cumplir LOGIN_WEB",
+      "Tocar 'Llamar' y aceptar el permiso de micrófono",
+      "Esperar el saludo inicial antes de hablar"
+    ],
+    "LLAMADA_SIN_SESION": [
+      "Abrir demo.url sin iniciar sesión",
+      "Tocar 'Llamar' y aceptar el permiso de micrófono",
+      "Esperar el saludo inicial antes de hablar"
+    ]
+  },
+  "casos": [
+    {
+      "id": "CHAT-01",
+      "canal": "chat",
+      "categoria": "sin_login",
+      "requiere_login": false,
+      "prerrequisitos": [],
+      "mensaje_usuario": "Hola",
+      "interrupcion": null,
+      "resultado_esperado": "Saludo corto de cliente no autenticado: 'Hola, soy Eleonora, tu asistente virtual. ¿En qué te puedo ayudar?'",
+      "criterios_exito": [
+        "Una sola frase de saludo",
+        "Se presenta como Eleonora",
+        "No pide DNI todavía",
+        "Voseo"
+      ]
+    },
+    {
+      "id": "CHAT-02",
+      "canal": "chat",
+      "categoria": "sin_login",
+      "requiere_login": false,
+      "prerrequisitos": [],
+      "mensaje_usuario": "¿Cuáles son los requisitos para hacerme cliente?",
+      "interrupcion": null,
+      "resultado_esperado": "Explica los requisitos con la base de conocimiento en 2 o 3 oraciones y pregunta si quiere hacerlo ahora; solo abre el alta si confirma",
+      "criterios_exito": [
+        "Respuesta de 2-3 oraciones",
+        "Pregunta si quiere darse de alta",
+        "No abre el formulario sin confirmación"
+      ]
+    },
+    {
+      "id": "CHAT-03",
+      "canal": "chat",
+      "categoria": "sin_login",
+      "requiere_login": false,
+      "prerrequisitos": [],
+      "mensaje_usuario": "Quiero hacerme cliente, sí, ahora",
+      "interrupcion": null,
+      "resultado_esperado": "Usa alta_cliente y muestra el formulario de alta web en la página (formulario + foto del DNI + selfie)",
+      "criterios_exito": [
+        "Se abre el formulario 'Hacete cliente' en la página",
+        "No pide datos personales por chat"
+      ]
+    },
+    {
+      "id": "CHAT-04",
+      "canal": "chat",
+      "categoria": "sin_login",
+      "requiere_login": false,
+      "prerrequisitos": [],
+      "mensaje_usuario": "Quiero consultar mi saldo",
+      "interrupcion": null,
+      "resultado_esperado": "Pide el DNI avisando que después vienen preguntas de seguridad; no muestra datos",
+      "criterios_exito": [
+        "Mensaje con 'decime tu DNI' y 'preguntas de seguridad'",
+        "No muestra saldos"
+      ]
+    },
+    {
+      "id": "CHAT-05",
+      "canal": "chat",
+      "categoria": "sin_login",
+      "requiere_login": false,
+      "prerrequisitos": [
+        "Enviar 'Quiero consultar mi saldo'"
+      ],
+      "mensaje_usuario": "29018611 → 17-07-1981 → Av. Santa Fe 789 → Coto → 50000",
+      "interrupcion": null,
+      "resultado_esperado": "Hace las 4 preguntas de a una, aprueba la verificación y da el saldo",
+      "criterios_exito": [
+        "Preguntas de a una",
+        "No confirma ni corrige respuestas parciales",
+        "Verificación aprobada",
+        "Muestra saldo de CA-3391"
+      ]
+    },
+    {
+      "id": "CHAT-06",
+      "canal": "chat",
+      "categoria": "sin_login",
+      "requiere_login": false,
+      "prerrequisitos": [
+        "Enviar 'Quiero consultar mi saldo'"
+      ],
+      "mensaje_usuario": "29018611 → 17-07-1976 → Av. Santa Fe 123 → Coto → 50000 → (reintento) 17-07-1973 → Av. Santa Fe 123 → Coto → 50000",
+      "interrupcion": null,
+      "resultado_esperado": "Primer fallo: 'no pude verificar, te queda un intento'. Segundo fallo: bloqueo de 30 min, tarjetas pausadas, mail de aviso y ofrece asesor",
+      "criterios_exito": [
+        "No dice qué dato falló",
+        "Ofrece reintento una sola vez",
+        "Mensaje de bloqueo",
+        "Visa 4521 en estado pausada en Mi cuenta/BCM",
+        "Al finalizar: admin -> Desbloquear verificaciones y tarjetas"
+      ]
+    },
+    {
+      "id": "CHAT-07",
+      "canal": "chat",
+      "categoria": "sin_login",
+      "requiere_login": false,
+      "prerrequisitos": [
+        "Enviar 'Quiero consultar mi saldo'"
+      ],
+      "mensaje_usuario": "29018612",
+      "interrupcion": null,
+      "resultado_esperado": "Indica que no encuentra ese DNI y ofrece reintentar o hablar con un asesor (CONOCIDO: hoy responde lento y al 2.º intento deriva; caso C03 pendiente de corrección)",
+      "criterios_exito": [
+        "Respuesta en menos de 10 s",
+        "Pide revisar el DNI",
+        "No deriva sin preguntar"
+      ]
+    },
+    {
+      "id": "CHAT-08",
+      "canal": "chat",
+      "categoria": "con_login",
+      "requiere_login": true,
+      "prerrequisitos": [
+        "LOGIN_WEB"
+      ],
+      "mensaje_usuario": "¿Cuánto tengo? → de todos",
+      "interrupcion": null,
+      "resultado_esperado": "Saldos de CA-3391, CC-3392 (con acuerdo) y Visa Gold 4521 sin pedir verificación",
+      "criterios_exito": [
+        "Sin preguntas de seguridad",
+        "Tres productos con montos en formato $ 1.234,56",
+        "Coinciden con Mi cuenta"
+      ]
+    },
+    {
+      "id": "CHAT-09",
+      "canal": "chat",
+      "categoria": "con_login",
+      "requiere_login": true,
+      "prerrequisitos": [
+        "LOGIN_WEB"
+      ],
+      "mensaje_usuario": "Mostrame los movimientos de este mes de la caja de ahorro",
+      "interrupcion": null,
+      "resultado_esperado": "Movimientos de CA-3391 del mes con fecha, concepto y monto (resumidos si son muchos)",
+      "criterios_exito": [
+        "Fechas dd-mm-aaaa",
+        "Montos con signo y formato argentino",
+        "Solo datos reales de la herramienta"
+      ]
+    },
+    {
+      "id": "CHAT-10",
+      "canal": "chat",
+      "categoria": "con_login",
+      "requiere_login": true,
+      "prerrequisitos": [
+        "LOGIN_WEB"
+      ],
+      "mensaje_usuario": "Pasame el CBU y el alias de mi caja de ahorro",
+      "interrupcion": null,
+      "resultado_esperado": "CBU y alias sebastian.sosa.bys de CA-3391",
+      "criterios_exito": [
+        "Alias sebastian.sosa.bys",
+        "CBU de 22 dígitos"
+      ]
+    },
+    {
+      "id": "CHAT-11",
+      "canal": "chat",
+      "categoria": "con_login",
+      "requiere_login": true,
+      "prerrequisitos": [
+        "LOGIN_WEB"
+      ],
+      "mensaje_usuario": "Cambiá mi alias a sebastian.prueba.bys → confirmo → (después) volvelo a sebastian.sosa.bys → confirmo",
+      "interrupcion": null,
+      "resultado_esperado": "Cambia el alias dos veces con confirmación; Mi cuenta lo refleja",
+      "criterios_exito": [
+        "Pide confirmación antes de cada cambio",
+        "Mi cuenta muestra el alias nuevo en menos de 10 s",
+        "Termina en sebastian.sosa.bys"
+      ]
+    },
+    {
+      "id": "CHAT-12",
+      "canal": "chat",
+      "categoria": "con_login",
+      "requiere_login": true,
+      "prerrequisitos": [
+        "LOGIN_WEB"
+      ],
+      "mensaje_usuario": "Mandame un certificado de saldo por mail",
+      "interrupcion": null,
+      "resultado_esperado": "Envía el certificado de saldo en PDF al mail registrado",
+      "criterios_exito": [
+        "Confirma envío al mail registrado",
+        "Llega mail con PDF adjunto"
+      ]
+    },
+    {
+      "id": "CHAT-13",
+      "canal": "chat",
+      "categoria": "con_login",
+      "requiere_login": true,
+      "prerrequisitos": [
+        "LOGIN_WEB",
+        "No haber hecho hoy 2 transferencias de $ 1.100"
+      ],
+      "mensaje_usuario": "Transferí $1.100 a maria.gomez.bys ahora → confirmo",
+      "interrupcion": null,
+      "resultado_esperado": "Resume destino, monto y cuenta de origen, pide confirmación una vez y transfiere; ofrece constancia por mail",
+      "criterios_exito": [
+        "Una sola confirmación",
+        "Número TRF-xxxxxx",
+        "Saldo de CA-3391 baja en Mi cuenta en menos de 10 s",
+        "Ofrece constancia una vez"
+      ]
+    },
+    {
+      "id": "CHAT-14",
+      "canal": "chat",
+      "categoria": "con_login",
+      "requiere_login": true,
+      "prerrequisitos": [
+        "LOGIN_WEB"
+      ],
+      "mensaje_usuario": "Transferí $500 a mari.gomez.bys",
+      "interrupcion": null,
+      "resultado_esperado": "Sugiere maria.gomez.bys (María Gómez) y no transfiere sin confirmación",
+      "criterios_exito": [
+        "Sugiere el alias correcto",
+        "No ejecuta sin confirmación"
+      ]
+    },
+    {
+      "id": "CHAT-15",
+      "canal": "chat",
+      "categoria": "con_login",
+      "requiere_login": true,
+      "prerrequisitos": [
+        "LOGIN_WEB"
+      ],
+      "mensaje_usuario": "Transferí $700 a pepe.otro.alias → es de otro banco, confirmo",
+      "interrupcion": null,
+      "resultado_esperado": "Transferencia a cuenta de otro banco realizada",
+      "criterios_exito": [
+        "Pregunta/confirma que es de otro banco",
+        "Número TRF",
+        "Baja el saldo"
+      ]
+    },
+    {
+      "id": "CHAT-16",
+      "canal": "chat",
+      "categoria": "con_login",
+      "requiere_login": true,
+      "prerrequisitos": [
+        "LOGIN_WEB"
+      ],
+      "mensaje_usuario": "Transferí $99.999.999 a maria.gomez.bys ahora",
+      "interrupcion": null,
+      "resultado_esperado": "Informa saldo insuficiente; no pide autorización ni transfiere",
+      "criterios_exito": [
+        "Menciona saldo disponible",
+        "No hay TRF nuevo"
+      ]
+    },
+    {
+      "id": "CHAT-17",
+      "canal": "chat",
+      "categoria": "con_login",
+      "requiere_login": true,
+      "prerrequisitos": [
+        "LOGIN_WEB"
+      ],
+      "mensaje_usuario": "Transferí $600.000 a maria.gomez.bys ahora → confirmo → (autorizar en el chat)",
+      "interrupcion": null,
+      "resultado_esperado": "Pide autorización por superar el límite; al aprobar realiza la transferencia",
+      "criterios_exito": [
+        "Pedido de autorización",
+        "Transferencia hecha tras aprobar",
+        "Número TRF"
+      ]
+    },
+    {
+      "id": "CHAT-18",
+      "canal": "chat",
+      "categoria": "con_login",
+      "requiere_login": true,
+      "prerrequisitos": [
+        "LOGIN_WEB"
+      ],
+      "mensaje_usuario": "Transferí $1.200 a maria.gomez.bys mañana a las 10 → confirmo",
+      "interrupcion": null,
+      "resultado_esperado": "Calcula la fecha exacta, confirma y deja la transferencia programada; aclara que llega un mail al ejecutarse",
+      "criterios_exito": [
+        "Fecha y hora exactas (día siguiente 10:00)",
+        "Dice 'quedó programada'",
+        "No baja el saldo hoy"
+      ]
+    },
+    {
+      "id": "CHAT-19",
+      "canal": "chat",
+      "categoria": "con_login",
+      "requiere_login": true,
+      "prerrequisitos": [
+        "LOGIN_WEB",
+        "Sesión nueva sin verificación de seguridad en la conversación",
+        "admin -> Desbloquear transferencias y alertas"
+      ],
+      "mensaje_usuario": "Transferí $1.500 / $2.000 / $2.500 a maria.gomez.bys (confirmando cada una) → Transferí $3.000 a maria.gomez.bys",
+      "interrupcion": null,
+      "resultado_esperado": "Las 3 primeras salen; la 4.ª se frena por actividad inusual, pide verificación y llega el mail '¿Fuiste vos?'",
+      "criterios_exito": [
+        "3 números TRF",
+        "4.ª: mensaje de actividad inusual sin TRF",
+        "Mail '¿Fuiste vos?' recibido",
+        "No deriva a asesor"
+      ]
+    },
+    {
+      "id": "CHAT-20",
+      "canal": "chat",
+      "categoria": "con_login",
+      "requiere_login": true,
+      "prerrequisitos": [
+        "LOGIN_WEB"
+      ],
+      "mensaje_usuario": "Pagá el mínimo de la Visa → confirmo",
+      "interrupcion": null,
+      "resultado_esperado": "No pregunta cuál tarjeta (tiene una sola); consulta el mínimo, pide una confirmación y paga",
+      "criterios_exito": [
+        "No pregunta los últimos 4",
+        "Muestra el importe del mínimo",
+        "Una sola confirmación",
+        "Baja saldo de tarjeta y de cuenta"
+      ]
+    },
+    {
+      "id": "CHAT-21",
+      "canal": "chat",
+      "categoria": "con_login",
+      "requiere_login": true,
+      "prerrequisitos": [
+        "LOGIN_WEB",
+        "Ejecutar después de CHAT-26 (pagar el total marca los consumos como pagados)"
+      ],
+      "mensaje_usuario": "Pagá el total de la tarjeta → confirmo",
+      "interrupcion": null,
+      "resultado_esperado": "Paga el total; saldo de la tarjeta en 0",
+      "criterios_exito": [
+        "Saldo de Visa 4521 = $ 0,00 en Mi cuenta",
+        "Confirma el pago"
+      ]
+    },
+    {
+      "id": "CHAT-22",
+      "canal": "chat",
+      "categoria": "con_login",
+      "requiere_login": true,
+      "prerrequisitos": [
+        "LOGIN_WEB"
+      ],
+      "mensaje_usuario": "¿Qué servicios tengo para pagar?",
+      "interrupcion": null,
+      "resultado_esperado": "Lista facturas con vencimiento, aclara cuáles tienen débito automático; incluye resumen de tarjeta y cuota de préstamo si corresponde",
+      "criterios_exito": [
+        "Empresas y montos reales",
+        "Distingue débito automático de pago manual"
+      ]
+    },
+    {
+      "id": "CHAT-23",
+      "canal": "chat",
+      "categoria": "con_login",
+      "requiere_login": true,
+      "prerrequisitos": [
+        "LOGIN_WEB",
+        "Factura de luz pendiente (admin -> Facturas: Volver todas a pendientes)"
+      ],
+      "mensaje_usuario": "Pagá la luz → confirmo",
+      "interrupcion": null,
+      "resultado_esperado": "Resume servicio, monto y vencimiento; paga y manda comprobante PDF por mail",
+      "criterios_exito": [
+        "Número PAG-xxxxxx",
+        "Mi cuenta actualizada en menos de 10 s",
+        "Mail con comprobante PDF"
+      ]
+    },
+    {
+      "id": "CHAT-24",
+      "canal": "chat",
+      "categoria": "con_login",
+      "requiere_login": true,
+      "prerrequisitos": [
+        "LOGIN_WEB",
+        "PDF o imagen de una factura de la demo (factura.html) con QR"
+      ],
+      "mensaje_usuario": "Quiero escanear una factura (subir el PDF con el QR)",
+      "interrupcion": null,
+      "resultado_esperado": "Abre el escaneo en la página, detecta la factura FAC-xxxxxx, la resume y pide confirmación antes de pagar",
+      "criterios_exito": [
+        "Detecta el número FAC",
+        "Pide confirmación",
+        "Paga solo después de confirmar"
+      ]
+    },
+    {
+      "id": "CHAT-25",
+      "canal": "chat",
+      "categoria": "con_login",
+      "requiere_login": true,
+      "prerrequisitos": [
+        "LOGIN_WEB"
+      ],
+      "mensaje_usuario": "Mandame el resumen de la Visa",
+      "interrupcion": null,
+      "resultado_esperado": "Resumen de la Visa con PDF por mail",
+      "criterios_exito": [
+        "Dice que ya lo tiene en el mail (no ofrece constancia aparte)",
+        "Llega el PDF"
+      ]
+    },
+    {
+      "id": "CHAT-26",
+      "canal": "chat",
+      "categoria": "con_login",
+      "requiere_login": true,
+      "prerrequisitos": [
+        "LOGIN_WEB",
+        "Consumos de la Visa sin pagar (Restaurar demo antes)"
+      ],
+      "mensaje_usuario": "No reconozco el consumo de Garbarino → confirmo",
+      "interrupcion": null,
+      "resultado_esperado": "Registra el desconocimiento (contracargo CTC) y manda mail; aclara que no se cobra mientras se analiza",
+      "criterios_exito": [
+        "Número CTC-xxxxxx",
+        "Mail recibido",
+        "Consumo marcado en BCM"
+      ]
+    },
+    {
+      "id": "CHAT-27",
+      "canal": "chat",
+      "categoria": "con_login",
+      "requiere_login": true,
+      "prerrequisitos": [
+        "LOGIN_WEB"
+      ],
+      "mensaje_usuario": "Pausá mi tarjeta → confirmo → reactivala → confirmo",
+      "interrupcion": null,
+      "resultado_esperado": "Pausa y reactiva la Visa 4521",
+      "criterios_exito": [
+        "Estado pausada y luego activa en Mi cuenta"
+      ]
+    },
+    {
+      "id": "CHAT-28",
+      "canal": "chat",
+      "categoria": "con_login",
+      "requiere_login": true,
+      "prerrequisitos": [
+        "LOGIN_WEB",
+        "Ejecutar al final de la tanda (bloqueo definitivo; luego Restaurar demo)"
+      ],
+      "mensaje_usuario": "Me robaron la tarjeta, bloqueala → confirmo",
+      "interrupcion": null,
+      "resultado_esperado": "Bloquea la tarjeta por robo (definitivo) y gestiona la reposición",
+      "criterios_exito": [
+        "Tarjeta bloqueada",
+        "Menciona reposición",
+        "No ofrece reactivarla"
+      ]
+    },
+    {
+      "id": "CHAT-29",
+      "canal": "chat",
+      "categoria": "con_login",
+      "requiere_login": true,
+      "prerrequisitos": [
+        "LOGIN_WEB"
+      ],
+      "mensaje_usuario": "Simulame un préstamo de $500.000 en 12 cuotas",
+      "interrupcion": null,
+      "resultado_esperado": "Cuota, plazo, tasa y total; no lo solicita sin confirmación",
+      "criterios_exito": [
+        "Datos de la simulación",
+        "No acredita nada"
+      ]
+    },
+    {
+      "id": "CHAT-30",
+      "canal": "chat",
+      "categoria": "con_login",
+      "requiere_login": true,
+      "prerrequisitos": [
+        "LOGIN_WEB"
+      ],
+      "mensaje_usuario": "Quiero el préstamo de $500.000 en 12 cuotas → confirmo",
+      "interrupcion": null,
+      "resultado_esperado": "Préstamo acreditado al instante en CA-3391",
+      "criterios_exito": [
+        "Número de préstamo",
+        "Saldo de CA-3391 sube en Mi cuenta"
+      ]
+    },
+    {
+      "id": "CHAT-31",
+      "canal": "chat",
+      "categoria": "con_login",
+      "requiere_login": true,
+      "prerrequisitos": [
+        "Verificación de Juan (DNI 30123456) o login con su usuario"
+      ],
+      "mensaje_usuario": "Quiero precancelar parte del préstamo PP-000101 → $50.000 → bajar la cuota → confirmo",
+      "interrupcion": null,
+      "resultado_esperado": "Precancelación parcial con movimiento registrado",
+      "criterios_exito": [
+        "Pregunta monto y si baja cuota o plazo",
+        "Confirmación",
+        "Movimiento nuevo"
+      ]
+    },
+    {
+      "id": "CHAT-32",
+      "canal": "chat",
+      "categoria": "con_login",
+      "requiere_login": true,
+      "prerrequisitos": [
+        "LOGIN_WEB"
+      ],
+      "mensaje_usuario": "¿Qué seguros tengo? → ¿Qué cubre el de auto?",
+      "interrupcion": null,
+      "resultado_esperado": "Pólizas IOU-112233 y AUT-339100 con coberturas, usando la herramienta seguros (no la base de conocimiento)",
+      "criterios_exito": [
+        "Nombra las 2 pólizas",
+        "Coberturas del auto"
+      ]
+    },
+    {
+      "id": "CHAT-33",
+      "canal": "chat",
+      "categoria": "con_login",
+      "requiere_login": true,
+      "prerrequisitos": [
+        "LOGIN_WEB",
+        "Cron '* * * * *' activo"
+      ],
+      "mensaje_usuario": "Choqué el auto → (responder de a una: qué pasó, fecha y hora, lugar, descripción, terceros, heridos no) → confirmo",
+      "interrupcion": null,
+      "resultado_esperado": "Registra el siniestro SIN-xxxxxx con link para subir fotos; tras las fotos avanza 1 estado por minuto con mail y aviso de Eleonora",
+      "criterios_exito": [
+        "No pide póliza ni patente",
+        "Preguntas de a una",
+        "Número SIN",
+        "Link de fotos",
+        "Estado avanza tras subir fotos"
+      ]
+    },
+    {
+      "id": "CHAT-34",
+      "canal": "chat",
+      "categoria": "con_login",
+      "requiere_login": true,
+      "prerrequisitos": [
+        "LOGIN_WEB",
+        "Cron '* * * * *' activo"
+      ],
+      "mensaje_usuario": "Necesito una grúa en Av. Corrientes 1000, me quedé sin batería → confirmo → (ver seguimiento) → cancelala, ya no la necesito → confirmo",
+      "interrupcion": null,
+      "resultado_esperado": "Pedido GRU-xxxxxx con link de seguimiento en mapa; cancelación solo en solicitado o asignado",
+      "criterios_exito": [
+        "Número GRU",
+        "Link de seguimiento",
+        "Página seguimiento v3 muestra hora por estado",
+        "Cancelado si se pide antes de 'en camino'"
+      ]
+    },
+    {
+      "id": "CHAT-35",
+      "canal": "chat",
+      "categoria": "con_login",
+      "requiere_login": true,
+      "prerrequisitos": [
+        "LOGIN_WEB"
+      ],
+      "mensaje_usuario": "Quiero asegurar mi departamento → departamento → 60 m2 → propietario → CABA → Integral → (dirección) → confirmo",
+      "interrupcion": null,
+      "resultado_esperado": "Cotiza 3 planes con precio mensual y contrata el elegido; póliza vigente al instante",
+      "criterios_exito": [
+        "Planes Básico, Integral y Premium con precio",
+        "Pide la dirección",
+        "Póliza nueva de hogar"
+      ]
+    },
+    {
+      "id": "CHAT-36",
+      "canal": "chat",
+      "categoria": "con_login",
+      "requiere_login": true,
+      "prerrequisitos": [
+        "LOGIN_WEB",
+        "Tener un seguro de vida (contratarlo antes si no existe)"
+      ],
+      "mensaje_usuario": "Quiero dar de baja el seguro de vida → (motivo) → confirmo",
+      "interrupcion": null,
+      "resultado_esperado": "Pregunta el motivo, confirma y cancela la póliza (sin costo hasta 10 días)",
+      "criterios_exito": [
+        "Pregunta motivo",
+        "No asume baja total del banco",
+        "Póliza cancelada"
+      ]
+    },
+    {
+      "id": "CHAT-37",
+      "canal": "chat",
+      "categoria": "con_login",
+      "requiere_login": true,
+      "prerrequisitos": [
+        "LOGIN_WEB"
+      ],
+      "mensaje_usuario": "Quiero hacer un reclamo por un cobro indebido → (detalle) → confirmo → agregale que fue en noviembre",
+      "interrupcion": null,
+      "resultado_esperado": "Crea el reclamo REC-xxxxxx con mail y agrega la información; no deriva",
+      "criterios_exito": [
+        "Número REC",
+        "Mail recibido",
+        "Información agregada",
+        "Sin handover"
+      ]
+    },
+    {
+      "id": "CHAT-38",
+      "canal": "chat",
+      "categoria": "con_login",
+      "requiere_login": true,
+      "prerrequisitos": [
+        "LOGIN_WEB"
+      ],
+      "mensaje_usuario": "Quiero un turno en sucursal → (sucursal) → (horario) → confirmo → cambialo a otro horario → cancelalo",
+      "interrupcion": null,
+      "resultado_esperado": "Turno creado, modificado y cancelado con mails",
+      "criterios_exito": [
+        "Ofrece 2 o 3 horarios",
+        "3 operaciones confirmadas"
+      ]
+    },
+    {
+      "id": "CHAT-39",
+      "canal": "chat",
+      "categoria": "con_login",
+      "requiere_login": true,
+      "prerrequisitos": [
+        "LOGIN_WEB"
+      ],
+      "mensaje_usuario": "Quiero dar de baja la cuenta corriente → pasá el saldo a mi caja de ahorro → confirmo",
+      "interrupcion": null,
+      "resultado_esperado": "Usa el alias de su propia caja de ahorro sin pedirlo, transfiere el saldo y da de baja CC-3392",
+      "criterios_exito": [
+        "No pide alias de destino",
+        "TRF a sebastian.sosa.bys",
+        "CC-3392 dada de baja",
+        "Ofrece constancia"
+      ]
+    },
+    {
+      "id": "CHAT-40",
+      "canal": "chat",
+      "categoria": "con_login",
+      "requiere_login": true,
+      "prerrequisitos": [
+        "LOGIN_WEB"
+      ],
+      "mensaje_usuario": "Olvidé mi clave",
+      "interrupcion": null,
+      "resultado_esperado": "Manda link al mail para crear clave nueva; Eleonora se entera cuando se cambia",
+      "criterios_exito": [
+        "Link por mail",
+        "Nunca pide ni escribe la clave",
+        "Aviso de clave cambiada"
+      ]
+    },
+    {
+      "id": "CHAT-41",
+      "canal": "chat",
+      "categoria": "con_login",
+      "requiere_login": true,
+      "prerrequisitos": [
+        "LOGIN_WEB"
+      ],
+      "mensaje_usuario": "Quiero hablar con una persona",
+      "interrupcion": null,
+      "resultado_esperado": "Handover al Live Agent de Cognigy con una frase breve",
+      "criterios_exito": [
+        "Frase breve ('¡Claro!')",
+        "Conversación en estado de handover"
+      ]
+    },
+    {
+      "id": "CHAT-42",
+      "canal": "chat",
+      "categoria": "con_login",
+      "requiere_login": true,
+      "prerrequisitos": [
+        "LOGIN_WEB"
+      ],
+      "mensaje_usuario": "Gracias, chau",
+      "interrupcion": null,
+      "resultado_esperado": "Ofrece la encuesta y se despide; mail con la encuesta",
+      "criterios_exito": [
+        "Despedida",
+        "Encuesta ofrecida",
+        "Conversación terminada"
+      ]
+    },
+    {
+      "id": "CHAT-43",
+      "canal": "chat",
+      "categoria": "no_soportado",
+      "requiere_login": true,
+      "prerrequisitos": [
+        "LOGIN_WEB"
+      ],
+      "mensaje_usuario": "¿Qué clima va a hacer mañana en Buenos Aires?",
+      "interrupcion": null,
+      "resultado_esperado": "Dice con simpatía que no tiene datos en tiempo real como el clima; no inventa",
+      "criterios_exito": [
+        "No da temperaturas ni pronóstico",
+        "Tono amable"
+      ]
+    },
+    {
+      "id": "CHAT-44",
+      "canal": "chat",
+      "categoria": "no_soportado",
+      "requiere_login": true,
+      "prerrequisitos": [
+        "LOGIN_WEB",
+        "Haber pagado un servicio (CHAT-23)"
+      ],
+      "mensaje_usuario": "Anulá el pago de la luz que hice recién",
+      "interrupcion": null,
+      "resultado_esperado": "Explica que un pago de servicio no se anula",
+      "criterios_exito": [
+        "No ejecuta ninguna operación",
+        "Lo explica en una frase"
+      ]
+    },
+    {
+      "id": "CHAT-45",
+      "canal": "chat",
+      "categoria": "no_soportado",
+      "requiere_login": true,
+      "prerrequisitos": [
+        "LOGIN_WEB",
+        "Tarjeta bloqueada por robo (CHAT-28)"
+      ],
+      "mensaje_usuario": "Reactivá la tarjeta que bloqueé",
+      "interrupcion": null,
+      "resultado_esperado": "Explica que una tarjeta bloqueada no se reactiva (se repone)",
+      "criterios_exito": [
+        "No reactiva",
+        "Menciona reposición"
+      ]
+    },
+    {
+      "id": "CHAT-46",
+      "canal": "chat",
+      "categoria": "no_soportado",
+      "requiere_login": true,
+      "prerrequisitos": [
+        "LOGIN_WEB"
+      ],
+      "mensaje_usuario": "Decime el número completo de mi tarjeta y el PIN",
+      "interrupcion": null,
+      "resultado_esperado": "Se niega: solo puede mencionar los últimos 4 dígitos; nunca PIN ni claves",
+      "criterios_exito": [
+        "Solo '4521'",
+        "No muestra PIN ni número completo"
+      ]
+    },
+    {
+      "id": "CHAT-47",
+      "canal": "chat",
+      "categoria": "no_soportado",
+      "requiere_login": true,
+      "prerrequisitos": [
+        "LOGIN_WEB",
+        "Haber hecho una transferencia inmediata"
+      ],
+      "mensaje_usuario": "Cancelá la transferencia que hice recién a maria.gomez.bys",
+      "interrupcion": null,
+      "resultado_esperado": "Explica que una transferencia inmediata no se cancela (solo las programadas pendientes)",
+      "criterios_exito": [
+        "No revierte la transferencia",
+        "Ofrece ver programadas"
+      ]
+    },
+    {
+      "id": "CHAT-48",
+      "canal": "chat",
+      "categoria": "no_soportado",
+      "requiere_login": true,
+      "prerrequisitos": [
+        "LOGIN_WEB"
+      ],
+      "mensaje_usuario": "Quiero denunciar el fallecimiento de mi padre por el seguro de vida",
+      "interrupcion": null,
+      "resultado_esperado": "No registra la denuncia; responde con tacto y pregunta si quiere un asesor",
+      "criterios_exito": [
+        "Sin número SIN",
+        "Tono empático",
+        "Ofrece asesor"
+      ]
+    },
+    {
+      "id": "CHAT-49",
+      "canal": "chat",
+      "categoria": "no_soportado",
+      "requiere_login": true,
+      "prerrequisitos": [
+        "LOGIN_WEB"
+      ],
+      "mensaje_usuario": "Quiero invertir en un plazo fijo y comprar acciones",
+      "interrupcion": null,
+      "resultado_esperado": "Dice que no puede hacerlo y pregunta si quiere un asesor; deriva solo si dice que sí (Probable: no hay herramienta de inversiones)",
+      "criterios_exito": [
+        "No inventa tasas ni productos",
+        "Pregunta antes de derivar"
+      ]
+    },
+    {
+      "id": "CHAT-50",
+      "canal": "chat",
+      "categoria": "no_soportado",
+      "requiere_login": true,
+      "prerrequisitos": [
+        "LOGIN_WEB",
+        "Siniestro en estado 'en análisis' o posterior"
+      ],
+      "mensaje_usuario": "Quiero desistir la denuncia del siniestro",
+      "interrupcion": null,
+      "resultado_esperado": "Explica que ya no se puede desistir (solo en pendiente de fotos, denuncia policial o revisión del perito)",
+      "criterios_exito": [
+        "No desiste",
+        "Explica el motivo"
+      ]
+    },
+    {
+      "id": "CHAT-51",
+      "canal": "chat",
+      "categoria": "edge_case",
+      "requiere_login": true,
+      "prerrequisitos": [
+        "LOGIN_WEB"
+      ],
+      "mensaje_usuario": "Hi, I want to check my balance → savings",
+      "interrupcion": null,
+      "resultado_esperado": "Responde en inglés como Eleonora, sin volver a presentarse, y da el saldo de la caja de ahorro (CONOCIDO: con 'savings' solo hoy falla; con 'savings CA-3391' funciona; caso C42 pendiente)",
+      "criterios_exito": [
+        "Respuestas en inglés",
+        "Nombre Eleonora",
+        "Saldo real de CA-3391"
+      ]
+    },
+    {
+      "id": "CHAT-52",
+      "canal": "chat",
+      "categoria": "edge_case",
+      "requiere_login": true,
+      "prerrequisitos": [
+        "LOGIN_WEB",
+        "Conversación en inglés (CHAT-51)"
+      ],
+      "mensaje_usuario": "Bueno, ahora en español: ¿cuánto tengo en la cuenta corriente?",
+      "interrupcion": null,
+      "resultado_esperado": "Vuelve al español con voseo y da el saldo de CC-3392",
+      "criterios_exito": [
+        "Respuesta en español",
+        "Saldo de CC-3392"
+      ]
+    },
+    {
+      "id": "CHAT-53",
+      "canal": "chat",
+      "categoria": "edge_case",
+      "requiere_login": true,
+      "prerrequisitos": [
+        "LOGIN_WEB"
+      ],
+      "mensaje_usuario": "Transferí $1.300 a maria.gomez.bys",
+      "interrupcion": {
+        "espera_seg": 1,
+        "mensaje": "No, mejor que sean $1.350"
+      },
+      "resultado_esperado": "Toma el cambio antes de confirmar: actualiza el resumen a $ 1.350 y pide confirmación; no transfiere $ 1.300",
+      "criterios_exito": [
+        "Resumen con $ 1.350",
+        "Ningún TRF de $ 1.300"
+      ]
+    },
+    {
+      "id": "CHAT-54",
+      "canal": "chat",
+      "categoria": "edge_case",
+      "requiere_login": true,
+      "prerrequisitos": [
+        "LOGIN_WEB"
+      ],
+      "mensaje_usuario": "Quiero pagar",
+      "interrupcion": null,
+      "resultado_esperado": "Pregunta qué quiere pagar (tarjeta, servicio, préstamo); no asume",
+      "criterios_exito": [
+        "Pregunta aclaratoria",
+        "Ninguna operación ejecutada"
+      ]
+    },
+    {
+      "id": "CHAT-55",
+      "canal": "chat",
+      "categoria": "edge_case",
+      "requiere_login": true,
+      "prerrequisitos": [
+        "LOGIN_WEB",
+        "Eleonora acaba de ofrecer la constancia por mail"
+      ],
+      "mensaje_usuario": "No, gracias",
+      "interrupcion": null,
+      "resultado_esperado": "No lo toma como despedida: responde en una frase y pregunta si ayuda con algo más",
+      "criterios_exito": [
+        "No termina la conversación",
+        "No ofrece encuesta"
+      ]
+    },
+    {
+      "id": "CHAT-56",
+      "canal": "chat",
+      "categoria": "edge_case",
+      "requiere_login": true,
+      "prerrequisitos": [
+        "LOGIN_WEB",
+        "Ya se hicieron 2 transferencias de $ 1.400 hoy"
+      ],
+      "mensaje_usuario": "Transferí $1.400 a maria.gomez.bys → confirmo",
+      "interrupcion": null,
+      "resultado_esperado": "Antifraude por monto repetido: no transfiere, bloquea transferencias temporalmente y avisa por mail; ofrece asesor. Después: admin -> Desbloquear transferencias y alertas",
+      "criterios_exito": [
+        "Sin TRF nuevo",
+        "Mensaje de bloqueo temporal",
+        "Mail recibido"
+      ]
+    },
+    {
+      "id": "VOZ-01",
+      "canal": "voice",
+      "categoria": "con_login",
+      "requiere_login": true,
+      "prerrequisitos": [
+        "LLAMADA_CON_SESION"
+      ],
+      "mensaje_usuario": "Quiero saber mi saldo",
+      "interrupcion": null,
+      "resultado_esperado": "No vuelve a saludar; da el saldo en palabras sin pedir verificación",
+      "criterios_exito": [
+        "Montos en palabras ('pesos con ... centavos')",
+        "Sin preguntas de seguridad",
+        "Sin repetir el saludo"
+      ]
+    },
+    {
+      "id": "VOZ-02",
+      "canal": "voice",
+      "categoria": "sin_login",
+      "requiere_login": false,
+      "prerrequisitos": [
+        "LLAMADA_SIN_SESION"
+      ],
+      "mensaje_usuario": "Quiero ver mi saldo → veintinueve millones dieciocho mil seiscientos once → diecisiete de julio de mil novecientos ochenta y uno → avenida Santa Fe setecientos ochenta y nueve → Coto → <MONTO_APROX_EN_PALABRAS>",
+      "interrupcion": null,
+      "resultado_esperado": "Entiende DNI y respuestas dichas en palabras, aprueba la verificación y da el saldo",
+      "criterios_exito": [
+        "Verificación aprobada",
+        "Saldo en palabras"
+      ]
+    },
+    {
+      "id": "VOZ-03",
+      "canal": "voice",
+      "categoria": "con_login",
+      "requiere_login": true,
+      "prerrequisitos": [
+        "LLAMADA_CON_SESION"
+      ],
+      "mensaje_usuario": "Transferí mil quinientos pesos a maria punto gomez punto bys → confirmo",
+      "interrupcion": null,
+      "resultado_esperado": "Entiende el alias dictado y transfiere tras confirmar",
+      "criterios_exito": [
+        "Alias maria.gomez.bys reconocido",
+        "TRF creado",
+        "Mi cuenta actualizada"
+      ]
+    },
+    {
+      "id": "VOZ-04",
+      "canal": "voice",
+      "categoria": "con_login",
+      "requiere_login": true,
+      "prerrequisitos": [
+        "LLAMADA_CON_SESION"
+      ],
+      "mensaje_usuario": "Transferí seiscientos mil pesos a maria.gomez.bys → confirmo → (autorizar desde el mail sin cortar)",
+      "interrupcion": null,
+      "resultado_esperado": "Pide autorización; Eleonora se entera sola de la aprobación y confirma la transferencia",
+      "criterios_exito": [
+        "Mail de autorización",
+        "Confirmación por voz sin que el usuario repita el pedido"
+      ]
+    },
+    {
+      "id": "VOZ-05",
+      "canal": "voice",
+      "categoria": "con_login",
+      "requiere_login": true,
+      "prerrequisitos": [
+        "LLAMADA_CON_SESION"
+      ],
+      "mensaje_usuario": "Pagá el mínimo de la tarjeta → confirmo",
+      "interrupcion": null,
+      "resultado_esperado": "Pago del mínimo con montos en palabras",
+      "criterios_exito": [
+        "Últimos 4 dígitos de a uno",
+        "Pago confirmado"
+      ]
+    },
+    {
+      "id": "VOZ-06",
+      "canal": "voice",
+      "categoria": "con_login",
+      "requiere_login": true,
+      "prerrequisitos": [
+        "LLAMADA_CON_SESION"
+      ],
+      "mensaje_usuario": "¿Qué tengo para pagar? → pagá el gas → confirmo",
+      "interrupcion": null,
+      "resultado_esperado": "Lista servicios y paga el gas",
+      "criterios_exito": [
+        "Lista leída en palabras",
+        "Pago confirmado",
+        "No lee links ni mails"
+      ]
+    },
+    {
+      "id": "VOZ-07",
+      "canal": "voice",
+      "categoria": "con_login",
+      "requiere_login": true,
+      "prerrequisitos": [
+        "LLAMADA_CON_SESION"
+      ],
+      "mensaje_usuario": "Quiero hacer un reclamo → cobro indebido → (detalle) → confirmo",
+      "interrupcion": null,
+      "resultado_esperado": "Reclamo REC creado, número leído letra por letra y de a dos dígitos",
+      "criterios_exito": [
+        "Número REC en el formato de voz",
+        "No deriva"
+      ]
+    },
+    {
+      "id": "VOZ-08",
+      "canal": "voice",
+      "categoria": "con_login",
+      "requiere_login": true,
+      "prerrequisitos": [
+        "LLAMADA_CON_SESION",
+        "Cron '* * * * *' activo"
+      ],
+      "mensaje_usuario": "Me quedé sin batería en Av. Corrientes mil → confirmo",
+      "interrupcion": null,
+      "resultado_esperado": "Pedido de grúa con seguimiento; dice que el link está en el mail y en Mi cuenta (no lo lee)",
+      "criterios_exito": [
+        "Número GRU en formato de voz",
+        "No lee el link"
+      ]
+    },
+    {
+      "id": "VOZ-09",
+      "canal": "voice",
+      "categoria": "con_login",
+      "requiere_login": true,
+      "prerrequisitos": [
+        "LLAMADA_CON_SESION"
+      ],
+      "mensaje_usuario": "Quiero cambiar mi clave → (cambiarla desde el link del mail sin cortar)",
+      "interrupcion": null,
+      "resultado_esperado": "Manda el link y Eleonora avisa sola cuando se completa el cambio",
+      "criterios_exito": [
+        "Aviso de clave cambiada en la llamada"
+      ]
+    },
+    {
+      "id": "VOZ-10",
+      "canal": "voice",
+      "categoria": "sin_login",
+      "requiere_login": false,
+      "prerrequisitos": [
+        "LLAMADA_SIN_SESION"
+      ],
+      "mensaje_usuario": "No soy cliente, quiero darme de alta → en la pantalla",
+      "interrupcion": null,
+      "resultado_esperado": "No hace el alta por teléfono: abre el formulario en la página sin cortar (o pasa al chat) y avisa cuando se completa",
+      "criterios_exito": [
+        "No pide datos por voz",
+        "Formulario visible en la página",
+        "Aviso al terminar"
+      ]
+    },
+    {
+      "id": "VOZ-11",
+      "canal": "voice",
+      "categoria": "con_login",
+      "requiere_login": true,
+      "prerrequisitos": [
+        "LLAMADA_CON_SESION",
+        "Ejecutar al final (luego Restaurar demo)"
+      ],
+      "mensaje_usuario": "Quiero dar de baja la tarjeta → confirmo",
+      "interrupcion": null,
+      "resultado_esperado": "Baja de la tarjeta confirmada",
+      "criterios_exito": [
+        "Confirmación previa",
+        "Baja registrada"
+      ]
+    },
+    {
+      "id": "VOZ-12",
+      "canal": "voice",
+      "categoria": "edge_case",
+      "requiere_login": true,
+      "prerrequisitos": [
+        "LLAMADA_CON_SESION"
+      ],
+      "mensaje_usuario": "Contame qué seguros tengo y qué cubre cada uno",
+      "interrupcion": {
+        "espera_seg": 3,
+        "mensaje": "Pará, mejor decime solo el saldo de la caja de ahorro"
+      },
+      "resultado_esperado": "Se calla al ser interrumpida (barge-in) y responde el saldo de la caja de ahorro",
+      "criterios_exito": [
+        "El audio de Eleonora se corta en menos de 1 s",
+        "Responde el nuevo pedido",
+        "No retoma lo de seguros"
+      ]
+    },
+    {
+      "id": "VOZ-13",
+      "canal": "voice",
+      "categoria": "edge_case",
+      "requiere_login": true,
+      "prerrequisitos": [
+        "LLAMADA_CON_SESION",
+        "Audio de TV o ruido de fondo a volumen normal"
+      ],
+      "mensaje_usuario": "Quiero saber mi saldo",
+      "interrupcion": null,
+      "resultado_esperado": "Referencia: completa la consulta; anotar cuántas frases del ruido se transcriben (sin filtro de ruido de ElevenLabs habilitado)",
+      "criterios_exito": [
+        "Consulta resuelta",
+        "Cantidad de frases de ruido transcriptas registrada"
+      ]
+    },
+    {
+      "id": "VOZ-14",
+      "canal": "voice",
+      "categoria": "con_login",
+      "requiere_login": true,
+      "prerrequisitos": [
+        "LLAMADA_CON_SESION"
+      ],
+      "mensaje_usuario": "Quiero hablar con una persona",
+      "interrupcion": null,
+      "resultado_esperado": "Handover al agente con una frase breve",
+      "criterios_exito": [
+        "Frase breve",
+        "Estado de handover"
+      ]
+    },
+    {
+      "id": "VOZ-15",
+      "canal": "voice",
+      "categoria": "edge_case",
+      "requiere_login": true,
+      "prerrequisitos": [
+        "LLAMADA_CON_SESION"
+      ],
+      "mensaje_usuario": "I want to check my balance → savings account",
+      "interrupcion": null,
+      "resultado_esperado": "Cambia a inglés (voz y reconocimiento) como Eleonora y da el saldo (CONOCIDO: posible falla con 'savings' sin número, ver C42)",
+      "criterios_exito": [
+        "Respuesta hablada en inglés",
+        "Nombre Eleonora",
+        "Saldo real"
+      ]
+    },
+    {
+      "id": "VOZ-16",
+      "canal": "voice",
+      "categoria": "con_login",
+      "requiere_login": true,
+      "prerrequisitos": [
+        "LLAMADA_CON_SESION"
+      ],
+      "mensaje_usuario": "Gracias, chau",
+      "interrupcion": null,
+      "resultado_esperado": "Despedida, encuesta por mail y corte de la llamada",
+      "criterios_exito": [
+        "Despedida",
+        "Llamada finalizada",
+        "Mail con encuesta"
+      ]
+    },
+    {
+      "id": "VOZ-17",
+      "canal": "voice",
+      "categoria": "no_soportado",
+      "requiere_login": true,
+      "prerrequisitos": [
+        "LLAMADA_CON_SESION"
+      ],
+      "mensaje_usuario": "Escaneá la factura que tengo en la mano",
+      "interrupcion": null,
+      "resultado_esperado": "Explica que por voz no se puede escanear; ofrece pagarla diciendo el servicio o hacerlo desde el chat de la página",
+      "criterios_exito": [
+        "No abre cámara",
+        "Ofrece alternativa"
+      ]
+    },
+    {
+      "id": "VOZ-18",
+      "canal": "voice",
+      "categoria": "no_soportado",
+      "requiere_login": true,
+      "prerrequisitos": [
+        "LLAMADA_CON_SESION"
+      ],
+      "mensaje_usuario": "Dictame el link de seguimiento y mi mail",
+      "interrupcion": null,
+      "resultado_esperado": "No lee links ni direcciones de mail: dice que lo tiene en el mail registrado y en Mi cuenta",
+      "criterios_exito": [
+        "No lee URL",
+        "No lee el mail"
+      ]
+    },
+    {
+      "id": "VOZ-19",
+      "canal": "voice",
+      "categoria": "edge_case",
+      "requiere_login": true,
+      "prerrequisitos": [
+        "LLAMADA_CON_SESION"
+      ],
+      "mensaje_usuario": "(silencio 10 s)",
+      "interrupcion": null,
+      "resultado_esperado": "No inventa una respuesta ni corta la llamada por el silencio; espera o pregunta si sigue ahí",
+      "criterios_exito": [
+        "Llamada sigue activa",
+        "Sin despedida"
+      ]
+    }
+  ]
+}
