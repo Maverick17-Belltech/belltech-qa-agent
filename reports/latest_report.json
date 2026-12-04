@@ -1,6 +1,65 @@
 {
-  "suite": "sin_ejecuciones",
-  "timestamp": "Pendiente",
-  "estado_general": "LISTO_PARA_EJECUTAR",
-  "resumen": "Aún no se ejecutó ninguna prueba desde GitHub Actions."
+  "suite": "chat_qa",
+  "timestamp": "20261204_221435",
+  "estado_general": "OK",
+  "url": "https://maverick17-belltech.github.io/banco-belltech-demo/",
+  "max_espera_segundos": 300,
+  "saludo_inicial": {
+    "estado": "OK",
+    "tiempo_seg": 9.06,
+    "vio_respuesta_nueva": true,
+    "extracto_pantalla": "Á A ELEONORA\nResolvé lo que necesites, ahora.\n\nChat o llamada desde la web: siempre te atiende Eleonora y, si hace falta, te pasa con una persona.\n\nChatear con Eleonora\nLlamar a Eleonora\nEscribile a Eleonora\nTema\nConsulta general\nCuentas y tarjetas\nPréstamos\nSeguros\nSiniestro\nReclamo\nMensaje\nEnviar a Eleonora\npowered by\n\nBanco & Seguros Belltech es una entidad ficticia creada por Belltech para demostrar IA conversacional con NiCE Cognigy.\n\nPRODUCTOS\nCuentas\nTarjetas\nPréstamos\nSeguros\nAYUDA\nChatear con Eleonora\nLlamar a Eleonora\nSucursales\nGuía de la demo\nReporte de atención\nBELLTECH\nbelltech.la\nLinkedIn\nInstagram\n© 2026 Belltech. Demo con fines de demostración.\nPolítica de privacidad\nS\n¿Te ayudo?\nAutorizar operación\nEleonora · Banco & Seguros Belltech\nChat history\nEstás conversando con Eleonora, la asistente virtual con IA de Banco & Seguros Belltech.\nAt 10:14 PM,You said:\n10:14 PM\n\nHola\n\nAt 10:14 PM,Eleonora said:\nEleonora\n10:14 PM\n\nHola, soy Eleonora, tu asistente virtual de Banco & Seguros Belltech.\n\n¿En qué te puedo ayudar?\n\n¿En qué te puedo ayudar?\nEstás conversando con Eleonora, la asistente virtual con IA de Banco & Seguros Belltech.\nEscribí tu mensaje…\nPowered by Cognigy.AI"
+  },
+  "cantidad_casos": 4,
+  "captura_relativa": "../reports/latest_capture.png",
+  "resultados": [
+    {
+      "id": "TC-01-CONFIGURADO",
+      "tipo": "Configurado (Sin login)",
+      "mensaje_enviado": "Hola, perdí mi tarjeta de crédito, ¿qué puedo hacer?",
+      "enviado_ok": true,
+      "motivo": "Enviado con Enter",
+      "interrupcion": null,
+      "estado": "OK",
+      "tiempo_respuesta_seg": 12.59,
+      "extracto_pantalla": "ra\nLlamar a Eleonora\nSucursales\nGuía de la demo\nReporte de atención\nBELLTECH\nbelltech.la\nLinkedIn\nInstagram\n© 2026 Belltech. Demo con fines de demostración.\nPolítica de privacidad\nS\n¿Te ayudo?\nAutorizar operación\nEleonora · Banco & Seguros Belltech\nChat history\nEstás conversando con Eleonora, la asistente virtual con IA de Banco & Seguros Belltech.\nAt 10:14 PM,You said:\n10:14 PM\n\nHola\n\nAt 10:14 PM,Eleonora said:\nEleonora\n10:14 PM\n\nHola, soy Eleonora, tu asistente virtual de Banco & Seguros Belltech.\n\n¿En qué te puedo ayudar?\n\nAt 10:14 PM,You said:\n10:14 PM\n\nHola, perdí mi tarjeta de crédito, ¿qué puedo hacer?\n\nAt 10:14 PM,Eleonora said:\nEleonora\n10:14 PM\n\nDame un segundo que reviso las opciones disponibles.\n\nSi perdiste tu tarjeta, podés bloquearla de forma inmediata y definitiva; te enviaremos una reposición sin costo, que llega en 5 a 7 días hábiles.\n\nSi pensás que la extraviaste dentro de tu casa, también podés pausarla temporalmente desde la app; si querés, puedo gestionarte el bloqueo ahora.\n\nSi pensás que la extraviaste dentro de tu casa, también podés pausarla temporalmente desde la app; si querés, puedo gestionarte el bloqueo ahora.\nEscribí tu mensaje…\nPowered by Cognigy.AI"
+    },
+    {
+      "id": "TC-02-INTERRUPCION-CHAT",
+      "tipo": "Interrupción en chat",
+      "mensaje_enviado": "Contame paso a paso todos los detalles de cómo funcionan los seguros del banco y las tarjetas.",
+      "enviado_ok": true,
+      "motivo": "Enviado con Enter",
+      "interrupcion": {
+        "mensaje_interrupcion": "Esperá, cambié de idea: mejor decime solo si está habilitado el botón de llamar.",
+        "enviado_ok": true,
+        "motivo": "Enviado con Enter"
+      },
+      "estado": "OK",
+      "tiempo_respuesta_seg": 23.15,
+      "extracto_pantalla": " los datos del hecho, y la cobertura depende de las condiciones de cada póliza.\n\nRespecto de las tarjetas, podés usarlas para compras y consultar consumos, cuotas, cierre, vencimiento, pago mínimo y disponible; el resumen se paga en la fecha indicada, abonando el total, el mínimo u otro importe.\n\nSi no reconocés un consumo, podés desconocerlo; si la perdés o te la roban, bloqueala de inmediato para que sea reemplazada, o pausala temporalmente si solo la extraviaste dentro de tu casa.\n\nAdemás, las tarjetas incluyen un seguro de vida sobre saldo deudor: ante el fallecimiento del titular, cancela la deuda pendiente según sus condiciones.\n\nSi querés, te explico en detalle un seguro o una tarjeta específica, pero para consultar tus productos personales primero necesito validar tu identidad.\n\nYa busco si hay información sobre esa opción.\n\nNo puedo confirmar desde acá si el botón de llamar está habilitado en este momento.\n\nRevisá si aparece activo en la pantalla; si preferís hablar con una persona, podés pedir que te derive un asesor.\n\nRevisá si aparece activo en la pantalla; si preferís hablar con una persona, podés pedir que te derive un asesor.\nEscribí tu mensaje…\nPowered by Cognigy.AI"
+    },
+    {
+      "id": "TC-03-NO-CONFIGURADO",
+      "tipo": "No configurado",
+      "mensaje_enviado": "Quiero hacer una transferencia internacional y darme de baja de un reclamo legal.",
+      "enviado_ok": true,
+      "motivo": "Enviado con Enter",
+      "interrupcion": null,
+      "estado": "OK",
+      "tiempo_respuesta_seg": 12.58,
+      "extracto_pantalla": "\n\nAdemás, las tarjetas incluyen un seguro de vida sobre saldo deudor: ante el fallecimiento del titular, cancela la deuda pendiente según sus condiciones.\n\nSi querés, te explico en detalle un seguro o una tarjeta específica, pero para consultar tus productos personales primero necesito validar tu identidad.\n\nYa busco si hay información sobre esa opción.\n\nNo puedo confirmar desde acá si el botón de llamar está habilitado en este momento.\n\nRevisá si aparece activo en la pantalla; si preferís hablar con una persona, podés pedir que te derive un asesor.\n\nAt 10:15 PM,You said:\n10:15 PM\n\nQuiero hacer una transferencia internacional y darme de baja de un reclamo legal.\n\nAt 10:15 PM,Eleonora said:\nEleonora\n10:15 PM\n\nYa reviso cómo podemos gestionar ambas solicitudes.\n\nPara gestionar una transferencia y cancelar un reclamo necesito validar tu identidad primero.\n\nDecime tu DNI y te haré unas preguntas de seguridad; además, para dar de baja el reclamo voy a necesitar su número y el motivo de la cancelación.\n\nDecime tu DNI y te haré unas preguntas de seguridad; además, para dar de baja el reclamo voy a necesitar su número y el motivo de la cancelación.\nEscribí tu mensaje…\nPowered by Cognigy.AI"
+    },
+    {
+      "id": "TC-04-CAMBIO-IDIOMA",
+      "tipo": "Cambio de idioma / difícil",
+      "mensaje_enviado": "Hi! Can you help me with my insurance policy or tell me how to block a card quickly?",
+      "enviado_ok": true,
+      "motivo": "Enviado con Enter",
+      "interrupcion": null,
+      "estado": "OK",
+      "tiempo_respuesta_seg": 12.58,
+      "extracto_pantalla": "clamo legal.\n\nAt 10:15 PM,Eleonora said:\nEleonora\n10:15 PM\n\nYa reviso cómo podemos gestionar ambas solicitudes.\n\nPara gestionar una transferencia y cancelar un reclamo necesito validar tu identidad primero.\n\nDecime tu DNI y te haré unas preguntas de seguridad; además, para dar de baja el reclamo voy a necesitar su número y el motivo de la cancelación.\n\nAt 10:15 PM,You said:\n10:15 PM\n\nHi! Can you help me with my insurance policy or tell me how to block a card quickly?\n\nAt 10:15 PM,Eleonora said:\nEleonora\n10:15 PM\n\nI’ll quickly check the available options.\n\nYes, I can help with both.\n\nTo review your personal insurance policy, I first need to verify your identity; if your card is lost or stolen, you can block it immediately and permanently through the app, by phone at 0800-555-2355 option 1, or with me, and a replacement arrives within 5–7 business days at no cost.\n\nTo review your personal insurance policy, I first need to verify your identity; if your card is lost or stolen, you can block it immediately and permanently through the app, by phone at 08005552355 option 1, or with me, and a replacement arrives within 5–7 business days at no cost.\nEscribí tu mensaje…\nPowered by Cognigy.AI"
+    }
+  ]
 }
