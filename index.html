@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
@@ -15,6 +15,7 @@
       --muted: #9aa4b2;
       --ok: #22c55e;
       --err: #ef4444;
+      --warn: #f59e0b;
     }
     * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); }
@@ -31,7 +32,7 @@
       background: var(--card); border: 1px solid var(--border);
       border-radius: 12px; padding: 24px; margin-bottom: 24px;
     }
-    h1, h2 { margin-top: 0; }
+    h1, h2, h3 { margin-top: 0; }
     .muted { color: var(--muted); font-size: 0.92rem; }
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
     label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 6px; }
@@ -61,6 +62,56 @@
       max-width: 100%; border-radius: 8px; border: 1px solid var(--border); margin-top: 14px;
     }
     .hidden { display: none; }
+
+    /* Estilos de conversación tipo chat para el reporte */
+    .chat-case {
+      background: #11161d;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .chat-case.is-ok { border-left: 4px solid var(--ok); }
+    .chat-case.is-err { border-left: 4px solid var(--err); }
+    .chat-case-header {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 8px; margin-bottom: 12px;
+    }
+    .chat-case-title { font-weight: 700; font-size: 0.96rem; }
+    .chat-meta { display: flex; align-items: center; gap: 8px; font-size: 0.82rem; color: var(--muted); }
+    .pill-ok {
+      background: rgba(34, 197, 94, 0.16); color: var(--ok);
+      padding: 3px 9px; border-radius: 999px; font-weight: 700; font-size: 0.76rem;
+    }
+    .pill-err {
+      background: rgba(239, 68, 68, 0.18); color: #fca5a5;
+      padding: 3px 9px; border-radius: 999px; font-weight: 700; font-size: 0.76rem;
+    }
+    .bubble-user {
+      background: rgba(59, 130, 246, 0.14);
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      border-radius: 10px; padding: 11px 14px; margin-bottom: 10px;
+    }
+    .bubble-bot {
+      background: #18202b;
+      border: 1px solid var(--border);
+      border-radius: 10px; padding: 11px 14px;
+      white-space: pre-line; font-size: 0.9rem; line-height: 1.45;
+    }
+    .bubble-label {
+      font-size: 0.75rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.04em; color: var(--muted); margin-bottom: 4px;
+    }
+    .chat-flag {
+      margin-top: 10px; font-size: 0.84rem;
+    }
+    .flag-ok { color: var(--ok); }
+    .flag-warn { color: var(--warn); }
+    .flag-err { color: #fca5a5; }
+    details summary {
+      cursor: pointer; color: var(--muted); font-size: 0.9rem; user-select: none;
+    }
+    details summary:hover { color: var(--text); }
   </style>
 </head>
 <body>
@@ -87,7 +138,7 @@
         </div>
         <div>
           <label>Repositorio GitHub (owner/repo)</label>
-          <input id="ghRepo" type="text" value="Maverick17-Belltech/banco-belltech-demo" />
+          <input id="ghRepo" type="text" value="Maverick17-Belltech/belltech-qa-agent" />
         </div>
         <div>
           <label>GitHub Token (permiso Actions: Read & Write)</label>
@@ -124,12 +175,27 @@
 
       <div class="card">
         <h2>Último Reporte Generado</h2>
-        <div id="reportSummary" class="muted" style="margin-bottom: 12px;">Cargando reporte...</div>
-        <pre id="reportJson">{}</pre>
+        <div id="reportSummary" class="muted" style="margin-bottom: 16px;">Cargando reporte...</div>
+
+        <!-- Vista legible tipo chat con marcas de OK y error -->
+        <div id="chatConversationSection">
+          <h3 style="margin-bottom: 12px;">Conversación y Diagnóstico de Casos</h3>
+          <div id="chatConversationList">
+            <p class="muted">Todavía no hay una conversación cargada.</p>
+          </div>
+        </div>
+
+        <!-- Captura final -->
         <div id="captureContainer" class="hidden">
           <h3 style="margin-top:20px;">Captura Final de Pantalla</h3>
           <img id="captureImg" class="preview" alt="Captura final QA Agent" />
         </div>
+
+        <!-- JSON técnico colapsable -->
+        <details style="margin-top: 20px;">
+          <summary>Ver JSON crudo del reporte</summary>
+          <pre id="reportJson">{}</pre>
+        </details>
       </div>
     </section>
   </main>
@@ -257,13 +323,122 @@
       }
     }
 
+    function escaparHTML(texto = "") {
+      return String(texto)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function extraerRespuestaEleonora(extracto = "") {
+      const limpio = String(extracto).replace(/\\n/g, "\n");
+      const partes = limpio.split(/Eleonora said:\s*/i);
+      if (partes.length > 1) {
+        return partes[partes.length - 1]
+          .split(/Escribí tu mensaje|Powered by Cognigy/i)[0]
+          .trim();
+      }
+      return limpio.slice(-450).trim();
+    }
+
+    function renderizarReporteComoChat(data) {
+      const list = document.getElementById("chatConversationList");
+      if (!list) return;
+
+      const items = [];
+
+      if (data.saludo_inicial) {
+        items.push({
+          id: "SALUDO-INICIAL",
+          tipo: "Apertura de conversación",
+          estado: data.saludo_inicial.estado || "OK",
+          tiempo: data.saludo_inicial.tiempo_seg,
+          mensajeUsuario: "(Apertura / Carga inicial de Eleonora)",
+          motivoEnvio: data.saludo_inicial.vio_respuesta_nueva ? "Respuesta nueva detectada" : "Sin respuesta nueva",
+          extracto: data.saludo_inicial.extracto_pantalla || "",
+          interrupcion: null
+        });
+      }
+
+      if (Array.isArray(data.resultados)) {
+        data.resultados.forEach((caso, idx) => {
+          items.push({
+            id: caso.id || `CASO-${idx + 1}`,
+            tipo: caso.tipo || "Prueba de chat",
+            estado: caso.estado || "OK",
+            tiempo: caso.tiempo_respuesta_seg,
+            mensajeUsuario: caso.mensaje_enviado || "(sin mensaje enviado)",
+            motivoEnvio: caso.motivo || (caso.enviado_ok === false ? "No enviado" : "Enviado"),
+            extracto: caso.extracto_pantalla || "",
+            interrupcion: caso.interrupcion || null
+          });
+        });
+      }
+
+      if (!items.length) {
+        list.innerHTML = `<p class="muted">El reporte no contiene casos o saludo inicial para mostrar en formato chat.</p>`;
+        return;
+      }
+
+      list.innerHTML = items.map((item) => {
+        const esOk = String(item.estado).toUpperCase() === "OK" && !item.interrupcion;
+        const cardClass = esOk ? "is-ok" : "is-err";
+        const pill = esOk
+          ? `<span class="pill-ok">✓ TODO BIEN (OK)</span>`
+          : `<span class="pill-err">✕ FALLO / REVISAR (${escaparHTML(item.estado)})</span>`;
+
+        const respuestaBot = extraerRespuestaEleonora(item.extracto);
+        const tiempoTxt = item.tiempo !== undefined && item.tiempo !== null ? `${item.tiempo}s` : "";
+
+        let diagnostico = `<div class="chat-flag flag-ok">✓ Sin errores ni interrupciones en este paso.</div>`;
+        if (item.interrupcion) {
+          diagnostico = `<div class="chat-flag flag-warn">⚠ Interrupción detectada: ${escaparHTML(item.interrupcion)}</div>`;
+        } else if (!esOk) {
+          diagnostico = `<div class="chat-flag flag-err">✕ El caso terminó con estado "${escaparHTML(item.estado)}". Revisá el extracto o la captura.</div>`;
+        }
+
+        return `
+          <div class="chat-case ${cardClass}">
+            <div class="chat-case-header">
+              <div class="chat-case-title">${escaparHTML(item.id)} · <span class="muted">${escaparHTML(item.tipo)}</span></div>
+              <div class="chat-meta">
+                ${tiempoTxt ? `<span>Tiempo: <strong>${escaparHTML(tiempoTxt)}</strong></span>` : ""}
+                ${pill}
+              </div>
+            </div>
+            <div class="bubble-user">
+              <div class="bubble-label">Usuario QA (${escaparHTML(item.motivoEnvio)})</div>
+              <div>${escaparHTML(item.mensajeUsuario)}</div>
+            </div>
+            <div class="bubble-bot">
+              <div class="bubble-label">Eleonora</div>
+              <div>${escaparHTML(respuestaBot || "(Sin respuesta visible en el extracto)")}</div>
+            </div>
+            ${diagnostico}
+          </div>
+        `;
+      }).join("");
+    }
+
     async function cargarUltimoReporte() {
       try {
         const res = await fetch(`./reports/latest_report.json?t=${Date.now()}`);
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
         const data = await res.json();
         document.getElementById("reportJson").textContent = JSON.stringify(data, null, 2);
+
+        const estadoOk = String(data.estado_general || "").toUpperCase() === "OK";
+        const badgeEstado = estadoOk
+          ? `<strong style="color:var(--ok)">${escaparHTML(data.estado_general || "OK")}</strong>`
+          : `<strong style="color:var(--err)">${escaparHTML(data.estado_general || "ERROR")}</strong>`;
+
         document.getElementById("reportSummary").innerHTML =
-          `Suite: <strong>${data.suite || "-"}</strong> · Estado: <strong>${data.estado_general || "-"}</strong> · Timestamp: <strong>${data.timestamp || "-"}</strong>`;
+          `Suite: <strong>${escaparHTML(data.suite || "-")}</strong> · Estado general: ${badgeEstado} · Timestamp: <strong>${escaparHTML(data.timestamp || "-")}</strong>`;
+
+        renderizarReporteComoChat(data);
 
         if (data.captura_relativa) {
           const img = document.getElementById("captureImg");
@@ -273,6 +448,8 @@
         }
       } catch (err) {
         document.getElementById("reportSummary").textContent = "No se pudo leer reports/latest_report.json todavía.";
+        document.getElementById("chatConversationList").innerHTML =
+          `<p class="muted">Sin datos de conversación disponibles por el momento.</p>`;
       }
     }
   </script>
