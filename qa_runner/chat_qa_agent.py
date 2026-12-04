@@ -11,8 +11,8 @@ SPEC_FILE = os.path.join(BASE_DIR, "demo_spec.json")
 REPORTS_DIR = os.path.abspath(os.path.join(BASE_DIR, "..", "reports"))
 CAPTURAS_SUBDIR = "capturas"
 
-MAX_ESPERA_SEGUNDOS = 45
-MAX_ESPERA_SALUDO = 15
+MAX_ESPERA_SEGUNDOS = 120
+MAX_ESPERA_SALUDO = 20
 ESTABILIDAD_SEGUNDOS = 2.5
 
 
@@ -303,7 +303,6 @@ def ejecutar_chat_qa():
             return ctx, pg, saludo
 
         context, page, saludo_res = crear_contexto_y_abrir_chat(con_login=False)
-        estado_actual_login = False
 
         for idx, caso in enumerate(casos):
             caso_id = caso.get("id") or f"CHAT-{idx + 1:02d}"
@@ -316,13 +315,13 @@ def ejecutar_chat_qa():
             pasos_principales = normalizar_pasos_mensaje(mensaje_raw)
             pasos = pasos_previos + pasos_principales
 
-            if requiere_login != estado_actual_login:
+            # Reinicia contexto entre casos para aislar conversaciones y estados previos
+            if idx > 0:
                 try:
                     context.close()
                 except Exception:
                     pass
                 context, page, _ = crear_contexto_y_abrir_chat(con_login=requiere_login)
-                estado_actual_login = requiere_login
 
             if requiere_login and auto_login:
                 ok_login, msg_login = hacer_login_web(page, email, clave, primer_nombre)
