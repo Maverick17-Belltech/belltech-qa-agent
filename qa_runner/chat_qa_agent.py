@@ -4,12 +4,14 @@ import re
 import shutil
 import time
 from datetime import datetime
+from zoneinfo import ZoneInfo
 from playwright.sync_api import sync_playwright
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 SPEC_FILE = os.path.join(BASE_DIR, "demo_spec.json")
 REPORTS_DIR = os.path.abspath(os.path.join(BASE_DIR, "..", "reports"))
 CAPTURAS_SUBDIR = "capturas"
+TZ_AR = ZoneInfo("America/Argentina/Buenos_Aires")
 
 MAX_ESPERA_SEGUNDOS = 120
 MAX_ESPERA_SALUDO = 20
@@ -274,7 +276,7 @@ def ejecutar_chat_qa():
     auto_login = os.environ.get("QA_AUTO_LOGIN", "true").lower() == "true"
     headless_mode = os.environ.get("QA_HEADLESS", "false").lower() == "true"
 
-    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    timestamp = datetime.now(TZ_AR).strftime("%Y%m%d_%H%M%S")
     reporte_path = os.path.join(REPORTS_DIR, f"chat_qa_{timestamp}.json")
     latest_json = os.path.join(REPORTS_DIR, "latest_report.json")
     latest_png = os.path.join(REPORTS_DIR, "latest_capture.png")
@@ -315,7 +317,6 @@ def ejecutar_chat_qa():
             pasos_principales = normalizar_pasos_mensaje(mensaje_raw)
             pasos = pasos_previos + pasos_principales
 
-            # Reinicia contexto entre casos para aislar conversaciones y estados previos
             if idx > 0:
                 try:
                     context.close()
