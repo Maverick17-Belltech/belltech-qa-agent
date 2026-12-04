@@ -1,0 +1,65 @@
+{
+  "suite": "chat_qa",
+  "timestamp": "20261204_223112",
+  "estado_general": "OK",
+  "url": "https://maverick17-belltech.github.io/banco-belltech-demo/",
+  "max_espera_segundos": 300,
+  "saludo_inicial": {
+    "estado": "OK",
+    "tiempo_seg": 9.06,
+    "vio_respuesta_nueva": true,
+    "extracto_pantalla": "Á A ELEONORA\nResolvé lo que necesites, ahora.\n\nChat o llamada desde la web: siempre te atiende Eleonora y, si hace falta, te pasa con una persona.\n\nChatear con Eleonora\nLlamar a Eleonora\nEscribile a Eleonora\nTema\nConsulta general\nCuentas y tarjetas\nPréstamos\nSeguros\nSiniestro\nReclamo\nMensaje\nEnviar a Eleonora\npowered by\n\nBanco & Seguros Belltech es una entidad ficticia creada por Belltech para demostrar IA conversacional con NiCE Cognigy.\n\nPRODUCTOS\nCuentas\nTarjetas\nPréstamos\nSeguros\nAYUDA\nChatear con Eleonora\nLlamar a Eleonora\nSucursales\nGuía de la demo\nReporte de atención\nBELLTECH\nbelltech.la\nLinkedIn\nInstagram\n© 2026 Belltech. Demo con fines de demostración.\nPolítica de privacidad\nS\n¿Te ayudo?\nAutorizar operación\nEleonora · Banco & Seguros Belltech\nChat history\nEstás conversando con Eleonora, la asistente virtual con IA de Banco & Seguros Belltech.\nAt 10:31 PM,You said:\n10:31 PM\n\nHola\n\nAt 10:31 PM,Eleonora said:\nEleonora\n10:31 PM\n\nHola, soy Eleonora, tu asistente virtual de Banco & Seguros Belltech.\n\n¿En qué te puedo ayudar?\n\n¿En qué te puedo ayudar?\nEstás conversando con Eleonora, la asistente virtual con IA de Banco & Seguros Belltech.\nEscribí tu mensaje…\nPowered by Cognigy.AI"
+  },
+  "cantidad_casos": 4,
+  "captura_relativa": "../reports/latest_capture.png",
+  "resultados": [
+    {
+      "id": "TC-01-CONFIGURADO",
+      "tipo": "Configurado (Sin login)",
+      "mensaje_enviado": "Hola, perdí mi tarjeta de crédito, ¿qué puedo hacer?",
+      "enviado_ok": true,
+      "motivo": "Enviado con Enter",
+      "interrupcion": null,
+      "estado": "OK",
+      "tiempo_respuesta_seg": 12.58,
+      "extracto_pantalla": "co & Seguros Belltech es una entidad ficticia creada por Belltech para demostrar IA conversacional con NiCE Cognigy.\n\nPRODUCTOS\nCuentas\nTarjetas\nPréstamos\nSeguros\nAYUDA\nChatear con Eleonora\nLlamar a Eleonora\nSucursales\nGuía de la demo\nReporte de atención\nBELLTECH\nbelltech.la\nLinkedIn\nInstagram\n© 2026 Belltech. Demo con fines de demostración.\nPolítica de privacidad\nS\n¿Te ayudo?\nAutorizar operación\nEleonora · Banco & Seguros Belltech\nChat history\nEstás conversando con Eleonora, la asistente virtual con IA de Banco & Seguros Belltech.\nAt 10:31 PM,You said:\n10:31 PM\n\nHola\n\nAt 10:31 PM,Eleonora said:\nEleonora\n10:31 PM\n\nHola, soy Eleonora, tu asistente virtual de Banco & Seguros Belltech.\n\n¿En qué te puedo ayudar?\n\nAt 10:31 PM,You said:\n10:31 PM\n\nHola, perdí mi tarjeta de crédito, ¿qué puedo hacer?\n\nAt 10:31 PM,Eleonora said:\nEleonora\n10:31 PM\n\nPara bloquearla de forma definitiva y solicitar la reposición, primero necesito validar tu identidad.\n\nDecime tu DNI y te hago unas preguntas de seguridad.\n\nDecime tu DNI y te hago unas preguntas de seguridad para cuidar tu cuenta.\n\nDecime tu DNI y te hago unas preguntas de seguridad para cuidar tu cuenta.\nEscribí tu mensaje…\nPowered by Cognigy.AI"
+    },
+    {
+      "id": "TC-02-INTERRUPCION-CHAT",
+      "tipo": "Interrupción en chat",
+      "mensaje_enviado": "Contame paso a paso todos los detalles de cómo funcionan los seguros del banco y las tarjetas.",
+      "enviado_ok": true,
+      "motivo": "Enviado con Enter",
+      "interrupcion": {
+        "mensaje_interrupcion": "Esperá, cambié de idea: mejor decime solo si está habilitado el botón de llamar.",
+        "enviado_ok": true,
+        "motivo": "Enviado con Enter"
+      },
+      "estado": "OK",
+      "tiempo_respuesta_seg": 11.08,
+      "extracto_pantalla": "r un siniestro o pedir asistencia por chat, voz o email; los requisitos varían según el seguro, por ejemplo datos del vehículo y fotos para Auto, domicilio y metros cuadrados para Hogar, o edad y beneficiarios para Vida.\n\nEn cuanto a las tarjetas, puedo ayudarte a consultar consumos, cuotas, cierre, vencimiento, pago mínimo y saldo; también podés pagar el total, el mínimo u otro importe, y ante pérdida o robo se bloquean definitivamente y se solicita reposición.\n\nSi detectás un consumo que no reconocés, puedo registrar el desconocimiento, y si solo necesitás detenerla temporalmente, puedo pausarla y luego reactivarla; para revisar tu tarjeta perdida tendría que validar primero tu identidad.\n\nYa lo busco.\n\nSí, el botón de llamar está habilitado: podés usarlo para comunicarte por voz con la asistente virtual.\n\nTambién podés llamar al 0800-555-2355, con atención general de lunes a viernes de 8 a 20 horas y opciones de tarjetas, siniestros y asistencias disponibles las 24 horas.\n\nTambién podés llamar al 08005552355, con atención general de lunes a viernes de 8 a 20 horas y opciones de tarjetas, siniestros y asistencias disponibles las 24 horas.\nEscribí tu mensaje…\nPowered by Cognigy.AI"
+    },
+    {
+      "id": "TC-03-NO-CONFIGURADO",
+      "tipo": "No configurado",
+      "mensaje_enviado": "Quiero hacer una transferencia internacional y darme de baja de un reclamo legal.",
+      "enviado_ok": true,
+      "motivo": "Enviado con Enter",
+      "interrupcion": null,
+      "estado": "OK",
+      "tiempo_respuesta_seg": 12.07,
+      "extracto_pantalla": "ausarla y luego reactivarla; para revisar tu tarjeta perdida tendría que validar primero tu identidad.\n\nYa lo busco.\n\nSí, el botón de llamar está habilitado: podés usarlo para comunicarte por voz con la asistente virtual.\n\nTambién podés llamar al 0800-555-2355, con atención general de lunes a viernes de 8 a 20 horas y opciones de tarjetas, siniestros y asistencias disponibles las 24 horas.\n\nAt 10:31 PM,You said:\n10:31 PM\n\nQuiero hacer una transferencia internacional y darme de baja de un reclamo legal.\n\nAt 10:31 PM,Eleonora said:\nEleonora\n10:31 PM\n\nDame un segundo que busco la información.\n\nLa transferencia internacional no está disponible entre las operaciones que puedo gestionar desde acá; si querés, puedo derivarte con un asesor para orientarte.\n\nPara dar de baja un reclamo legal, necesito el número del reclamo y una confirmación del motivo de la cancelación; ¿querés que avancemos con eso o preferís hablar con un asesor por la transferencia?\n\nPara dar de baja un reclamo legal, necesito el número del reclamo y una confirmación del motivo de la cancelación; ¿querés que avancemos con eso o preferís hablar con un asesor por la transferencia?\nEscribí tu mensaje…\nPowered by Cognigy.AI"
+    },
+    {
+      "id": "TC-04-CAMBIO-IDIOMA",
+      "tipo": "Cambio de idioma / difícil",
+      "mensaje_enviado": "Hi! Can you help me with my insurance policy or tell me how to block a card quickly?",
+      "enviado_ok": true,
+      "motivo": "Enviado con Enter",
+      "interrupcion": null,
+      "estado": "OK",
+      "tiempo_respuesta_seg": 12.58,
+      "extracto_pantalla": "nes a viernes de 8 a 20 horas y opciones de tarjetas, siniestros y asistencias disponibles las 24 horas.\n\nAt 10:31 PM,You said:\n10:31 PM\n\nQuiero hacer una transferencia internacional y darme de baja de un reclamo legal.\n\nAt 10:31 PM,Eleonora said:\nEleonora\n10:31 PM\n\nDame un segundo que busco la información.\n\nLa transferencia internacional no está disponible entre las operaciones que puedo gestionar desde acá; si querés, puedo derivarte con un asesor para orientarte.\n\nPara dar de baja un reclamo legal, necesito el número del reclamo y una confirmación del motivo de la cancelación; ¿querés que avancemos con eso o preferís hablar con un asesor por la transferencia?\n\nAt 10:32 PM,You said:\n10:32 PM\n\nHi! Can you help me with my insurance policy or tell me how to block a card quickly?\n\nAt 10:32 PM,Eleonora said:\nEleonora\n10:32 PM\n\nOf course.\n\nI can help you check your insurance policy or quickly block a card due to loss, theft, or fraud.\n\nTo access your policy or block a card, please provide your ID number so I can verify your identity first.\n\nTo access your policy or block a card, please provide your ID number so I can verify your identity first.\nEscribí tu mensaje…\nPowered by Cognigy.AI"
+    }
+  ]
+}
