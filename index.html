@@ -1,0 +1,279 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QA Agent Test | Banco & Seguros Belltech</title>
+  <style>
+    :root {
+      --bg: #0f1318;
+      --card: #181e26;
+      --border: #2a323d;
+      --orange: #f26522;
+      --orange-hover: #d95314;
+      --text: #f3f5f7;
+      --muted: #9aa4b2;
+      --ok: #22c55e;
+      --err: #ef4444;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 16px 32px; background: #12171d; border-bottom: 1px solid var(--border);
+    }
+    .brand { font-weight: 700; font-size: 1.1rem; display: flex; align-items: center; gap: 10px; }
+    .badge { background: rgba(242, 101, 34, 0.15); color: var(--orange); padding: 4px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
+    a.back-link { color: var(--muted); text-decoration: none; font-size: 0.9rem; }
+    a.back-link:hover { color: var(--text); }
+    main { max-width: 1080px; margin: 32px auto; padding: 0 20px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 24px; margin-bottom: 24px;
+    }
+    h1, h2 { margin-top: 0; }
+    .muted { color: var(--muted); font-size: 0.92rem; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 6px; }
+    input {
+      width: 100%; padding: 10px 12px; border-radius: 8px;
+      border: 1px solid var(--border); background: #0f1318; color: var(--text);
+    }
+    button {
+      padding: 12px 18px; border-radius: 8px; border: none; font-weight: 600;
+      cursor: pointer; font-size: 0.95rem; transition: 0.15s;
+    }
+    .btn-primary { background: var(--orange); color: #fff; }
+    .btn-primary:hover { background: var(--orange-hover); }
+    .btn-secondary { background: #232b36; color: var(--text); border: 1px solid var(--border); }
+    .btn-secondary:hover { background: #2d3744; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .actions-bar { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
+    .status-box {
+      padding: 14px 16px; border-radius: 8px; background: #11161d;
+      border-left: 4px solid var(--orange); margin-top: 16px; font-size: 0.92rem;
+    }
+    pre {
+      background: #0b0e12; border: 1px solid var(--border); border-radius: 8px;
+      padding: 16px; overflow-x: auto; font-size: 0.84rem; color: #d1d9e0; max-height: 440px;
+    }
+    img.preview {
+      max-width: 100%; border-radius: 8px; border: 1px solid var(--border); margin-top: 14px;
+    }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span>Belltech</span>
+      <span class="badge">QA AGENT TEST · ADMIN</span>
+    </div>
+    <a class="back-link" href="../index.html">← Volver a la demo de Eleonora</a>
+  </header>
+
+  <main>
+    <section id="loginSection" class="card">
+      <h2>Acceso Administrador · QA Agent</h2>
+      <p class="muted">Ingresá la clave de administrador y tu GitHub Personal Access Token (se guarda solo en tu navegador).</p>
+      <div class="grid-2">
+        <div>
+          <label>Usuario Admin</label>
+          <input id="adminUser" type="text" placeholder="admin" value="admin" />
+        </div>
+        <div>
+          <label>Clave Admin</label>
+          <input id="adminPass" type="password" placeholder="••••••••" />
+        </div>
+        <div>
+          <label>Repositorio GitHub (owner/repo)</label>
+          <input id="ghRepo" type="text" value="Maverick17-Belltech/banco-belltech-demo" />
+        </div>
+        <div>
+          <label>GitHub Token (permiso Actions: Read & Write)</label>
+          <input id="ghToken" type="password" placeholder="ghp_... o github_pat_..." />
+        </div>
+      </div>
+      <div class="actions-bar">
+        <button class="btn-primary" onclick="iniciarSesionAdmin()">Ingresar al Panel QA</button>
+      </div>
+      <p id="loginError" class="muted" style="color: var(--err); margin-top: 10px;"></p>
+    </section>
+
+    <section id="qaPanel" class="hidden">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <div>
+            <h2 style="margin-bottom:4px;">Ejecución Autónoma de QA · Eleonora</h2>
+            <p class="muted" style="margin:0;">Dispara pruebas reales de Chat y Voz WebRTC en GitHub Actions y devuelve el reporte.</p>
+          </div>
+          <button class="btn-secondary" onclick="cerrarSesionAdmin()">Cerrar sesión</button>
+        </div>
+
+        <div class="actions-bar">
+          <button id="btnChat" class="btn-primary" onclick="dispararQA('chat')">▶ Ejecutar QA Agent para Chat</button>
+          <button id="btnVoice" class="btn-primary" onclick="dispararQA('voice')">🎙 Ejecutar QA Agent para Voz</button>
+          <button id="btnAll" class="btn-secondary" onclick="dispararQA('all')">⚡ Ejecutar Suite Completa</button>
+          <button class="btn-secondary" onclick="cargarUltimoReporte()">↻ Actualizar Último Reporte</button>
+        </div>
+
+        <div id="statusBox" class="status-box">
+          Estado: <strong>Listo para ejecutar</strong>. (Recordá tener configurado el Secret <code>DEEPGRAM_API_KEY</code> en el repositorio).
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Último Reporte Generado</h2>
+        <div id="reportSummary" class="muted" style="margin-bottom: 12px;">Cargando reporte...</div>
+        <pre id="reportJson">{}</pre>
+        <div id="captureContainer" class="hidden">
+          <h3 style="margin-top:20px;">Captura Final de Pantalla</h3>
+          <img id="captureImg" class="preview" alt="Captura final QA Agent" />
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const ADMIN_USER = "admin";
+    const ADMIN_PASS_DEFAULT = "BelltechQA2026";
+    const WORKFLOW_FILE = "run_qa_agent.yml";
+
+    function iniciarSesionAdmin() {
+      const user = document.getElementById("adminUser").value.trim();
+      const pass = document.getElementById("adminPass").value.trim();
+      const repo = document.getElementById("ghRepo").value.trim();
+      const token = document.getElementById("ghToken").value.trim();
+
+      if (user !== ADMIN_USER || pass !== ADMIN_PASS_DEFAULT) {
+        document.getElementById("loginError").textContent = "Usuario o clave de administrador incorrectos.";
+        return;
+      }
+      if (!repo || !token) {
+        document.getElementById("loginError").textContent = "Completá el repositorio y el GitHub Token.";
+        return;
+      }
+
+      sessionStorage.setItem("qa_admin_auth", "1");
+      localStorage.setItem("qa_gh_repo", repo);
+      localStorage.setItem("qa_gh_token", token);
+      mostrarPanel();
+    }
+
+    function cerrarSesionAdmin() {
+      sessionStorage.removeItem("qa_admin_auth");
+      location.reload();
+    }
+
+    function mostrarPanel() {
+      document.getElementById("loginSection").classList.add("hidden");
+      document.getElementById("qaPanel").classList.remove("hidden");
+      cargarUltimoReporte();
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      if (localStorage.getItem("qa_gh_repo")) {
+        document.getElementById("ghRepo").value = localStorage.getItem("qa_gh_repo");
+      }
+      if (localStorage.getItem("qa_gh_token")) {
+        document.getElementById("ghToken").value = localStorage.getItem("qa_gh_token");
+      }
+      if (sessionStorage.getItem("qa_admin_auth") === "1") {
+        mostrarPanel();
+      }
+    });
+
+    function setBotonesBloqueados(bloqueado) {
+      ["btnChat", "btnVoice", "btnAll"].forEach(id => {
+        document.getElementById(id).disabled = bloqueado;
+      });
+    }
+
+    async function dispararQA(suite) {
+      const repo = localStorage.getItem("qa_gh_repo");
+      const token = localStorage.getItem("qa_gh_token");
+      const statusBox = document.getElementById("statusBox");
+
+      setBotonesBloqueados(true);
+      statusBox.innerHTML = `Estado: <strong>Disparando suite "${suite}" en GitHub Actions...</strong>`;
+
+      try {
+        const res = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/${WORKFLOW_FILE}/dispatches`, {
+          method: "POST",
+          headers: {
+            "Accept": "application/vnd.github+json",
+            "Authorization": `Bearer ${token}`,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            ref: "main",
+            inputs: { suite: suite }
+          })
+        });
+
+        if (!res.ok) {
+          const errText = await res.text();
+          throw new Error(`HTTP ${res.status}: ${errText}`);
+        }
+
+        statusBox.innerHTML = `Estado: <strong>Ejecutando "${suite}" en la nube...</strong> Esperando que GitHub Actions finalice (consultando cada 10s).`;
+        setTimeout(() => monitorearUltimaEjecucion(repo, token), 8000);
+      } catch (err) {
+        statusBox.innerHTML = `Estado: <strong style="color:var(--err)">Error al disparar:</strong> ${err.message}`;
+        setBotonesBloqueados(false);
+      }
+    }
+
+    async function monitorearUltimaEjecucion(repo, token) {
+      const statusBox = document.getElementById("statusBox");
+      try {
+        const res = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/${WORKFLOW_FILE}/runs?per_page=1`, {
+          headers: {
+            "Accept": "application/vnd.github+json",
+            "Authorization": `Bearer ${token}`
+          }
+        });
+        const data = await res.json();
+        const run = data.workflow_runs && data.workflow_runs[0];
+
+        if (!run) {
+          setTimeout(() => monitorearUltimaEjecucion(repo, token), 8000);
+          return;
+        }
+
+        if (run.status !== "completed") {
+          statusBox.innerHTML = `Estado: <strong>${run.status}</strong> (Run #${run.run_number}) · Actualizando en 10s...`;
+          setTimeout(() => monitorearUltimaEjecucion(repo, token), 10000);
+          return;
+        }
+
+        const color = run.conclusion === "success" ? "var(--ok)" : "var(--err)";
+        statusBox.innerHTML = `Estado: <strong style="color:${color}">Finalizado (${run.conclusion})</strong> · Run #${run.run_number}. Cargando reporte...`;
+        setBotonesBloqueados(false);
+        setTimeout(() => cargarUltimoReporte(), 3000);
+      } catch (err) {
+        statusBox.innerHTML = `Estado: <strong style="color:var(--err)">Error consultando estado:</strong> ${err.message}`;
+        setBotonesBloqueados(false);
+      }
+    }
+
+    async function cargarUltimoReporte() {
+      try {
+        const res = await fetch(`../reports/latest_report.json?t=${Date.now()}`);
+        const data = await res.json();
+        document.getElementById("reportJson").textContent = JSON.stringify(data, null, 2);
+        document.getElementById("reportSummary").innerHTML =
+          `Suite: <strong>${data.suite || "-"}</strong> · Estado: <strong>${data.estado_general || "-"}</strong> · Timestamp: <strong>${data.timestamp || "-"}</strong>`;
+
+        if (data.captura_relativa) {
+          const img = document.getElementById("captureImg");
+          img.src = `${data.captura_relativa}?t=${Date.now()}`;
+          document.getElementById("captureContainer").classList.remove("hidden");
+        }
+      } catch (err) {
+        document.getElementById("reportSummary").textContent = "No se pudo leer reports/latest_report.json todavía.";
+      }
+    }
+  </script>
+</body>
+</html>
