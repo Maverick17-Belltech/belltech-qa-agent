@@ -1,2 +1,2 @@
-playwright==1.55.0
+playwright
 deepgram-sdk>=3.10.0
