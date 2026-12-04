@@ -267,7 +267,8 @@
 
         if (data.captura_relativa) {
           const img = document.getElementById("captureImg");
-          img.src = `${data.captura_relativa}?t=${Date.now()}`;
+          const cleanPath = data.captura_relativa.replace(/^(\.\.\/)+/, "./");
+          img.src = `${cleanPath}?t=${Date.now()}`;
           document.getElementById("captureContainer").classList.remove("hidden");
         }
       } catch (err) {
