@@ -26,6 +26,8 @@ jobs:
   run-qa:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
+    env:
+      TZ: America/Argentina/Buenos_Aires
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
