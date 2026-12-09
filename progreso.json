@@ -1,0 +1,24 @@
+{
+ "run_id": "48355102345",
+ "estado": "en_curso",
+ "inicio": "09-12-2026 13:55:53",
+ "total_rondas": 2,
+ "total_casos": 3,
+ "ronda_actual": 1,
+ "rondas": [
+  {
+   "ronda": 1,
+   "inicio": "09-12-2026 13:55:56",
+   "restauracion": null,
+   "completados": 0,
+   "total": 3,
+   "pasaron": 0,
+   "fallaron": 0,
+   "revisar": 0,
+   "errores": 0,
+   "fallas": []
+  }
+ ],
+ "mensaje": "Ronda 1: restaurando la demo",
+ "actualizado": "09-12-2026 13:55:56"
+}
