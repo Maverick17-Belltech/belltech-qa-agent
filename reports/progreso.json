@@ -1,51 +1,49 @@
 {
- "run_id": "48359328477",
+ "run_id": "48362494452",
  "estado": "terminado",
- "inicio": "09-12-2026 14:16:27",
+ "inicio": "09-12-2026 14:32:12",
  "total_rondas": 2,
- "total_casos": 3,
+ "total_casos": 2,
  "ronda_actual": 2,
  "rondas": [
   {
    "ronda": 1,
-   "inicio": "09-12-2026 14:16:31",
+   "inicio": "09-12-2026 14:32:16",
    "restauracion": {
     "ok": true,
     "detalle": "emails: ok · borrar1: ok · borrar2: ok · borrar3: ok · cargar: ok"
    },
-   "completados": 3,
-   "total": 3,
+   "completados": 2,
+   "total": 2,
    "pasaron": 0,
-   "fallaron": 0,
-   "revisar": 3,
+   "fallaron": 2,
+   "revisar": 0,
    "errores": 0,
-   "fin": "09-12-2026 14:18:11",
+   "fin": "09-12-2026 14:33:33",
    "fallas": [
     "CHAT-01",
-    "CHAT-02",
-    "CHAT-03"
+    "CHAT-02"
    ]
   },
   {
    "ronda": 2,
-   "inicio": "09-12-2026 14:18:11",
+   "inicio": "09-12-2026 14:33:33",
    "restauracion": {
     "ok": true,
     "detalle": "emails: ok · borrar1: ok · borrar2: ok · borrar3: ok · cargar: ok"
    },
-   "completados": 3,
-   "total": 3,
+   "completados": 2,
+   "total": 2,
    "pasaron": 0,
-   "fallaron": 0,
-   "revisar": 3,
+   "fallaron": 1,
+   "revisar": 1,
    "errores": 0,
    "fallas": [
     "CHAT-01",
-    "CHAT-02",
-    "CHAT-03"
+    "CHAT-02"
    ]
   }
  ],
- "mensaje": "Terminado: 0 pasaron, 0 fallaron, 6 a revisar, 0 con error",
- "actualizado": "09-12-2026 14:19:53"
+ "mensaje": "Terminado: 0 pasaron, 3 fallaron, 1 a revisar, 0 con error",
+ "actualizado": "09-12-2026 14:34:55"
 }
