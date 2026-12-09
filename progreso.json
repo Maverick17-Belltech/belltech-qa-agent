@@ -9,16 +9,21 @@
   {
    "ronda": 1,
    "inicio": "09-12-2026 14:56:36",
-   "restauracion": null,
-   "completados": 0,
+   "restauracion": {
+    "ok": true,
+    "detalle": "emails: ok · borrar1: ok · borrar2: ok · borrar3: ok · cargar: ok"
+   },
+   "completados": 1,
    "total": 3,
    "pasaron": 0,
    "fallaron": 0,
-   "revisar": 0,
+   "revisar": 1,
    "errores": 0,
-   "fallas": []
+   "fallas": [
+    "CHAT-01"
+   ]
   }
  ],
  "mensaje": "Ronda 1: ejecutando CHAT-01 (1/3)",
- "actualizado": "09-12-2026 14:57:01"
+ "actualizado": "09-12-2026 14:57:28"
 }
