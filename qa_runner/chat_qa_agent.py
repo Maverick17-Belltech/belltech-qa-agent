@@ -394,7 +394,7 @@ def evaluar_caso(caso: dict, estado_tecnico: str, respuesta: str, pasos: list = 
         except Exception:
             txt = ""
     else:
-        modelo = os.environ.get("QA_JUEZ_MODELO", "").strip() or "gemini-3.5-flash-lite"   # v2.5: gemini-2.5-flash ya no está disponible para claves nuevas
+        modelo = os.environ.get("QA_JUEZ_MODELO", "").strip() or "gemini-2.5-flash"
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{modelo}:generateContent"
         cuerpo = {"contents": [{"role": "user", "parts": [{"text": prompt}]}],
                   "generationConfig": {"temperature": 0, "responseMimeType": "application/json"}}
@@ -410,12 +410,7 @@ def evaluar_caso(caso: dict, estado_tecnico: str, respuesta: str, pasos: list = 
             txt = ""
     metodo = f"juez_llm ({modelo})"
     try:
-        try:
-            j = json.loads(txt.strip().strip("`").removeprefix("json").strip())
-        except Exception:
-            j = json.loads(txt[txt.index("{"): txt.rindex("}") + 1])
-        if isinstance(j, list):          # v2.6: a veces el modelo devuelve solo la lista de criterios
-            j = {"criterios": j}
+        j = json.loads(txt[txt.index("{"): txt.rindex("}") + 1])
         evals = j.get("criterios") or []
     except Exception:
         err = ""
@@ -678,7 +673,7 @@ def ejecutar_chat_qa():
             shutil.copyfile(ultima_abs, latest_png)
     no_ok = [r for r in todos if r["resultado"] != "PASA"]
     reporte = {
-        "suite": "chat_qa", "version_agente": "2.6", "timestamp": timestamp, "estado_general": "ERROR" if no_ok else "OK",
+        "suite": "chat_qa", "version_agente": "2.4", "timestamp": timestamp, "estado_general": "ERROR" if no_ok else "OK",
         "url": url, "total_rondas": total_rondas, "casos_por_ronda": len(casos),
         "evaluacion": "juez_claude" if os.environ.get("ANTHROPIC_API_KEY") else ("juez_gemini" if os.environ.get("GEMINI_API_KEY") else "reglas"),
         "resumen": {"total": len(todos), "pasaron": sum(r["resultado"] == "PASA" for r in todos),
