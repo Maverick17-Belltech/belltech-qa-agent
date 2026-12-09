@@ -29,16 +29,21 @@
   {
    "ronda": 2,
    "inicio": "09-12-2026 13:57:19",
-   "restauracion": null,
-   "completados": 0,
+   "restauracion": {
+    "ok": false,
+    "detalle": "emails: ERROR 403 {}"
+   },
+   "completados": 1,
    "total": 3,
    "pasaron": 0,
    "fallaron": 0,
-   "revisar": 0,
+   "revisar": 1,
    "errores": 0,
-   "fallas": []
+   "fallas": [
+    "CHAT-01"
+   ]
   }
  ],
- "mensaje": "Ronda 2: restaurando la demo",
- "actualizado": "09-12-2026 13:57:19"
+ "mensaje": "Ronda 2: ejecutando CHAT-01 (1/3)",
+ "actualizado": "09-12-2026 13:57:46"
 }
