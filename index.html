@@ -15,6 +15,7 @@
       --muted: #9aa4b2;
       --ok: #22c55e;
       --err: #ef4444;
+      --rev: #a78bfa;
       --warn: #f59e0b;
     }
     * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
@@ -130,6 +131,10 @@
     .chat-flag { font-size: 0.84rem; }
     .flag-ok { color: var(--ok); }
     .flag-warn { color: var(--warn); }
+    .flag-rev { color: var(--rev); }
+    .pill-rev { background: rgba(167,139,250,.15); color: var(--rev); padding:3px 10px; border-radius:999px; font-size:.75rem; font-weight:700; }
+    .crit { font-size:.85rem; margin:2px 0; }
+    .crit q { color: var(--muted, #94a3b8); font-style: italic; }
     .flag-err { color: #fca5a5; }
     a.shot-link {
       color: #93c5fd;
@@ -227,6 +232,7 @@
         <div class="filtros" id="filtros">
           <button class="btn-secondary on" data-f="todas" onclick="filtrar('todas')">Todas</button>
           <button class="btn-secondary" data-f="FALLA" onclick="filtrar('FALLA')">Fallaron</button>
+          <button class="btn-secondary" data-f="REVISAR" onclick="filtrar('REVISAR')">A revisar</button>
           <button class="btn-secondary" data-f="ERROR" onclick="filtrar('ERROR')">Con error</button>
           <button class="btn-secondary" data-f="PASA" onclick="filtrar('PASA')">Pasaron</button>
           <select id="filtroRonda" onchange="renderizarReporteComoChat(window._reporte)" style="padding:7px 10px;background:#232b36;color:var(--text);border:1px solid var(--border);border-radius:8px"></select>
@@ -430,14 +436,16 @@
     }
     function renderizarResumen(data) {
       const t = data.resultados || [], n = x => t.filter(c => resultadoDe(c) === x).length;
-      const res = data.resumen || { total: t.length, pasaron: n("PASA"), fallaron: n("FALLA"), errores: n("ERROR") };
+      const res = data.resumen || { total: t.length, pasaron: n("PASA"), fallaron: n("FALLA"), errores: n("ERROR"), revisar: n("REVISAR") };
+      if (res.revisar == null) res.revisar = n("REVISAR");
       const pct = v => res.total ? Math.round(v * 100 / res.total) + " %" : "–";
       document.getElementById("reportKpis").innerHTML =
         `<div class="kpi" data-f="todas" onclick="filtrar('todas')"><span class="muted">Pruebas ejecutadas</span><b>${res.total}</b></div>` +
         `<div class="kpi" data-f="PASA" onclick="filtrar('PASA')"><span class="muted">Pasaron</span><b style="color:var(--ok)">${res.pasaron}</b><span class="muted">${pct(res.pasaron)}</span></div>` +
         `<div class="kpi" data-f="FALLA" onclick="filtrar('FALLA')"><span class="muted">Fallaron</span><b style="color:var(--err)">${res.fallaron}</b><span class="muted">${pct(res.fallaron)}</span></div>` +
+        `<div class="kpi" data-f="REVISAR" onclick="filtrar('REVISAR')"><span class="muted">A revisar (sin verificar)</span><b style="color:var(--rev)">${res.revisar}</b><span class="muted">${pct(res.revisar)}</span></div>` +
         `<div class="kpi" data-f="ERROR" onclick="filtrar('ERROR')"><span class="muted">Error de la prueba</span><b style="color:var(--warn)">${res.errores}</b><span class="muted">${pct(res.errores)}</span></div>`;
-      const rondas = data.rondas || [{ ronda: 1, total: res.total, completados: res.total, pasaron: res.pasaron, fallaron: res.fallaron, errores: res.errores }];
+      const rondas = data.rondas || [{ ronda: 1, total: res.total, completados: res.total, pasaron: res.pasaron, fallaron: res.fallaron, errores: res.errores, revisar: res.revisar }];
       document.getElementById("reportRondas").innerHTML = rondas.map(r => barraRonda(r)).join("");
       const sel = document.getElementById("filtroRonda");
       sel.innerHTML = `<option value="">Todas las rondas</option>` + rondas.map(r => `<option value="${r.ronda}">Ronda ${r.ronda}</option>`).join("");
@@ -446,8 +454,8 @@
       const tot = r.total || 1, w = v => (v * 100 / tot).toFixed(1) + "%";
       const rest = r.restauracion ? (r.restauracion.ok ? " · demo restaurada" : " · <span style='color:var(--warn)'>sin restaurar</span>") : "";
       return `<div class="ronda"><div class="ronda-top"><span>Ronda ${r.ronda}: completados ${r.completados}/${r.total}${rest}</span>
-        <span><span style="color:var(--ok)">✓ ${r.pasaron}</span> · <span style="color:var(--err)">✕ ${r.fallaron}</span> · <span style="color:var(--warn)">⚠ ${r.errores}</span></span></div>
-        <div class="barra"><i style="width:${w(r.pasaron)};background:var(--ok)"></i><i style="width:${w(r.fallaron)};background:var(--err)"></i><i style="width:${w(r.errores)};background:var(--warn)"></i></div>
+        <span><span style="color:var(--ok)">✓ ${r.pasaron}</span> · <span style="color:var(--err)">✕ ${r.fallaron}</span> · <span style="color:var(--rev)">? ${r.revisar || 0}</span> · <span style="color:var(--warn)">⚠ ${r.errores}</span></span></div>
+        <div class="barra"><i style="width:${w(r.pasaron)};background:var(--ok)"></i><i style="width:${w(r.fallaron)};background:var(--err)"></i><i style="width:${w(r.revisar || 0)};background:var(--rev)"></i><i style="width:${w(r.errores)};background:var(--warn)"></i></div>
         ${r.fallas && r.fallas.length ? `<div class="muted" style="margin-top:6px;font-size:.82rem">No pasaron: ${r.fallas.map(escaparHTML).join(", ")}</div>` : ""}</div>`;
     }
     function renderizarReporteComoChat(data) {
@@ -457,7 +465,8 @@
       if (!casos.length) { list.innerHTML = `<p class="muted">No hay casos para este filtro.</p>`; return; }
       list.innerHTML = casos.map((c, idx) => {
         const r = resultadoDe(c), ok = r === "PASA";
-        const pill = ok ? `<span class="pill-ok">✓ PASÓ</span>` : r === "FALLA" ? `<span class="pill-err">✕ FALLÓ</span>` : `<span class="pill-warn">⚠ ERROR DE LA PRUEBA</span>`;
+        const pill = ok ? `<span class="pill-ok">✓ PASÓ</span>` : r === "FALLA" ? `<span class="pill-err">✕ FALLÓ</span>` : r === "REVISAR" ? `<span class="pill-rev">? A REVISAR</span>` : `<span class="pill-warn">⚠ ERROR DE LA PRUEBA</span>`;
+        const crit = (c.criterios_eval || []).map(e => `<div class="crit">${e.cumple && e.evidencia_verificada !== false ? "✓" : e.incierto || e.evidencia_verificada === false ? "?" : "✕"} ${escaparHTML(e.criterio || "")}${e.evidencia ? ` · <q>${escaparHTML(e.evidencia)}</q>` : ""}${!e.cumple && e.motivo ? ` · <span class="muted">${escaparHTML(e.motivo)}</span>` : ""}</div>`).join("");
         const pasos = Array.isArray(c.pasos) && c.pasos.length ? c.pasos
           : [{ usuario: c.mensaje_enviado || "", eleonora: extraerRespuestaEleonora(c.extracto_pantalla || ""), tiempo_seg: c.tiempo_respuesta_seg }];
         const conv = pasos.map(p => `
@@ -471,16 +480,19 @@
           </summary>
           ${c.resultado_esperado ? `<div class="motivo muted"><b>Esperado:</b> ${escaparHTML(c.resultado_esperado)}</div>` : ""}
           ${conv}
-          <div class="chat-footer"><div class="chat-flag ${ok ? "flag-ok" : r === "FALLA" ? "flag-err" : "flag-warn"}">${escaparHTML(c.motivo || (ok ? "OK" : "Revisar"))}${c.metodo ? ` <span class="muted">(${escaparHTML(c.metodo)})</span>` : ""}</div>${shot}</div>
+          ${crit ? `<div class="motivo"><b>Criterios:</b>${crit}</div>` : ""}
+          <div class="chat-footer"><div class="chat-flag ${ok ? "flag-ok" : r === "FALLA" ? "flag-err" : r === "REVISAR" ? "flag-rev" : "flag-warn"}">${escaparHTML(c.motivo || (ok ? "OK" : "Revisar"))}${c.metodo ? ` <span class="muted">(${escaparHTML(c.metodo)})</span>` : ""}</div>${shot}</div>
         </details>`;
       }).join("");
     }
     function textoFallas(data) {
       const f = (data.resultados || []).filter(c => resultadoDe(c) !== "PASA");
       const res = data.resumen || {};
-      let t = `# Fallas del QA de Eleonora · ${data.timestamp || ""}\n\nRondas: ${data.total_rondas || 1} · Total: ${res.total ?? (data.resultados || []).length} · Pasaron: ${res.pasaron ?? "-"} · Fallaron: ${res.fallaron ?? "-"} · Errores: ${res.errores ?? "-"}\n\n`;
+      let t = `# Fallas del QA de Eleonora · ${data.timestamp || ""}\n\nRondas: ${data.total_rondas || 1} · Total: ${res.total ?? (data.resultados || []).length} · Pasaron: ${res.pasaron ?? "-"} · Fallaron: ${res.fallaron ?? "-"} · A revisar: ${res.revisar ?? "-"} · Errores: ${res.errores ?? "-"}\n\n`;
       f.forEach(c => {
-        t += `## ${c.id} · ronda ${c.ronda || 1} · ${resultadoDe(c)}\n- Motivo: ${c.motivo || c.estado || ""}\n- Mensaje: ${c.mensaje_enviado || ""}\n- Esperado: ${c.resultado_esperado || ""}\n`;
+        t += `## ${c.id} · ronda ${c.ronda || 1} · ${resultadoDe(c)}\n- Motivo: ${c.motivo || c.estado || ""}\n`;
+        (c.criterios_eval || []).forEach(e => { t += `  - ${e.cumple && e.evidencia_verificada !== false && !e.incierto ? "✓" : e.cumple || e.incierto ? "?" : "✕"} ${e.criterio || ""}: ${e.motivo || ""}${e.evidencia ? " «" + e.evidencia + "»" : ""}\n`; });
+        t += `- Mensaje: ${c.mensaje_enviado || ""}\n- Esperado: ${c.resultado_esperado || ""}\n`;
         (c.pasos || []).forEach(p => { t += `- Usuario: ${p.usuario}\n  Eleonora: ${String(p.eleonora || "").slice(0, 600).replace(/\n/g, " ")}\n`; });
         t += `- Hora: ${c.hora || ""} · Captura: ${c.captura || ""}\n\n`;
       });

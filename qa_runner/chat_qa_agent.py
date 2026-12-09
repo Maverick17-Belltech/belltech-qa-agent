@@ -1,6 +1,7 @@
 import json
 import os
 import re
+import unicodedata
 import shutil
 import time
 from datetime import datetime
@@ -329,62 +330,115 @@ BANDERAS_ROJAS = [
 ]
 
 
-def evaluar_caso(caso: dict, estado_tecnico: str, respuesta: str) -> dict:
-    """Devuelve {'resultado': PASA|FALLA|ERROR, 'motivo', 'metodo'}. Juez LLM con ANTHROPIC_API_KEY o GEMINI_API_KEY; si no, reglas."""
+def _norm(t: str) -> str:
+    t = unicodedata.normalize("NFKD", str(t or "").lower())
+    t = "".join(ch for ch in t if not unicodedata.combining(ch))
+    return re.sub(r"[^a-z0-9$%]+", " ", t).strip()
+
+
+def _bandera_roja(texto: str, acepta_derivar: bool):
+    for pat in BANDERAS_ROJAS:
+        m = re.search(pat, texto, re.I)
+        if m and not (acepta_derivar and re.search(r"deriv|asesor", pat)):
+            return m.group(0)
+    return None
+
+
+def evaluar_caso(caso: dict, estado_tecnico: str, respuesta: str, pasos: list = None) -> dict:
+    """v2.3 – política "ante la duda, no pasa".
+    Resultados: PASA (todos los criterios verificados con evidencia textual real), FALLA, REVISAR (no se pudo
+    verificar automáticamente: lo mira una persona) y ERROR (falla técnica de la prueba).
+    Nunca se marca PASA solo por "no ver errores"."""
     if estado_tecnico != "OK":
         return {"resultado": "ERROR", "motivo": f"Error técnico de la prueba: {estado_tecnico}", "metodo": "tecnico"}
     if not respuesta.strip():
         return {"resultado": "FALLA", "motivo": "Eleonora no respondió nada nuevo", "metodo": "reglas"}
-    api_key = os.environ.get("ANTHROPIC_API_KEY", "").strip()
-    gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()   # v2.2: juez alternativo con Gemini
-    if api_key or gemini_key:
-        prompt = (
-            "Sos un evaluador de QA de un asistente virtual bancario (Eleonora). Decidí si la respuesta cumple el resultado esperado.\n"
-            f"Caso: {caso.get('id')} ({caso.get('categoria')})\nMensaje(s) del usuario: {caso.get('mensaje_usuario')}\n"
-            f"Resultado esperado: {caso.get('resultado_esperado')}\nCriterios de éxito: {json.dumps(caso.get('criterios_exito', []), ensure_ascii=False)}\n"
-            f"Texto nuevo que mostró la pantalla (respuesta de Eleonora y otros cambios):\n<<<\n{respuesta[:2500]}\n>>>\n"
-            'Respondé SOLO un JSON: {"resultado":"PASA" o "FALLA","motivo":"una frase concreta en español"}'
-        )
-        txt = ""
-        metodo = "juez_llm"
-        if api_key:
-            modelo = os.environ.get("QA_JUEZ_MODELO", "").strip() or "claude-sonnet-4-5"
-            st, r = _http_json("https://api.anthropic.com/v1/messages", "POST",
-                               {"model": modelo, "max_tokens": 200, "messages": [{"role": "user", "content": prompt}]},
-                               {"x-api-key": api_key, "anthropic-version": "2023-06-01"}, timeout=60)
-            try:
-                txt = r["content"][0]["text"]
-            except Exception:
-                txt = ""
-        else:
-            modelo = os.environ.get("QA_JUEZ_MODELO", "").strip() or "gemini-2.5-flash"
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/{modelo}:generateContent"
-            cuerpo = {"contents": [{"role": "user", "parts": [{"text": prompt}]}],
-                      "generationConfig": {"temperature": 0, "responseMimeType": "application/json"}}
-            for intento in range(4):   # el plan gratuito limita pedidos por minuto: ante 429/503 espera y reintenta
-                st, r = _http_json(url, "POST", cuerpo, {"x-goog-api-key": gemini_key}, timeout=60)
-                if st in (429, 503):
-                    time.sleep(15 * (intento + 1))
-                    continue
-                break
-            try:
-                txt = "".join(pt.get("text", "") for pt in r["candidates"][0]["content"]["parts"])
-            except Exception:
-                txt = ""
-        try:
-            j = json.loads(txt[txt.index("{"): txt.rindex("}") + 1])
-            if j.get("resultado") in ("PASA", "FALLA"):
-                return {"resultado": j["resultado"], "motivo": str(j.get("motivo", ""))[:300], "metodo": f"{metodo} ({modelo})"}
-        except Exception:
-            pass  # si el juez falla, se evalúa con reglas
+    pasos = pasos or [{"usuario": caso.get("mensaje_usuario", ""), "eleonora": respuesta}]
+    conversacion = "\n".join(f"[{k + 1}] Usuario: {p.get('usuario', '')}\n[{k + 1}] Pantalla: {str(p.get('eleonora', ''))[:1500]}"
+                              for k, p in enumerate(pasos))[-6000:]
+    todo = " ".join(str(p.get("eleonora", "")) for p in pasos)
     esperado = (str(caso.get("resultado_esperado", "")) + " " + " ".join(caso.get("criterios_exito", []) or [])).lower()
     acepta_derivar = any(k in esperado for k in ["asesor", "handover", "deriv", "persona"])
-    for pat in BANDERAS_ROJAS:
-        if re.search(pat, respuesta, re.I):
-            if acepta_derivar and re.search(r"deriv|asesor", pat):
+    # 1) Control duro, siempre: una señal de error en CUALQUIER paso impide el PASA
+    roja = _bandera_roja(todo, acepta_derivar)
+    if roja:
+        return {"resultado": "FALLA", "motivo": f"Señal de error en la conversación: «{roja}»", "metodo": "reglas"}
+    criterios = [str(c) for c in (caso.get("criterios_exito") or [])] or [str(caso.get("resultado_esperado", ""))]
+    gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    api_key = os.environ.get("ANTHROPIC_API_KEY", "").strip()
+    if not (gemini_key or api_key):
+        return {"resultado": "REVISAR", "motivo": "Sin señales de error, pero sin juez IA no se puede verificar el resultado esperado: revisarlo a mano", "metodo": "reglas"}
+    prompt = (
+        "Sos un auditor de QA ESTRICTO de un asistente virtual bancario (Eleonora). Tu trabajo es encontrar fallas, no aprobar.\n"
+        "Para CADA criterio decidí si se cumple. Reglas:\n"
+        "- Criterio de PRESENCIA (algo que Eleonora debe decir/hacer): cumple=true SOLO si podés copiar en 'evidencia' un fragmento "
+        "LITERAL (copiado exacto, 3 a 25 palabras) del texto de Pantalla que lo demuestre. Sin fragmento literal → cumple=false.\n"
+        "- Criterio de AUSENCIA (algo que NO debe pasar, ej. 'no pide DNI'): tipo='ausencia', cumple=true si no ocurre; evidencia vacía.\n"
+        "- Si la información es incompleta, ambigua o la respuesta es genérica → cumple=false o 'incierto'=true. Ante la duda, NO cumple.\n"
+        "- Datos inventados, montos incoherentes, mezcla de idiomas, respuesta a otra pregunta o derivación no pedida → cumple=false.\n\n"
+        f"Caso: {caso.get('id')} ({caso.get('categoria')})\nResultado esperado: {caso.get('resultado_esperado')}\n"
+        f"Criterios (en orden): {json.dumps(criterios, ensure_ascii=False)}\n\nConversación capturada:\n<<<\n{conversacion}\n>>>\n\n"
+        'Respondé SOLO este JSON: {"criterios":[{"criterio":"...","tipo":"presencia|ausencia","cumple":true|false,'
+        '"incierto":true|false,"evidencia":"fragmento literal o vacío","motivo":"breve"}],"motivo_general":"una frase en español"}'
+    )
+    txt, modelo = "", ""
+    if api_key:
+        modelo = os.environ.get("QA_JUEZ_MODELO", "").strip() or "claude-sonnet-4-5"
+        st, r = _http_json("https://api.anthropic.com/v1/messages", "POST",
+                           {"model": modelo, "max_tokens": 1200, "temperature": 0, "messages": [{"role": "user", "content": prompt}]},
+                           {"x-api-key": api_key, "anthropic-version": "2023-06-01"}, timeout=90)
+        try:
+            txt = r["content"][0]["text"]
+        except Exception:
+            txt = ""
+    else:
+        modelo = os.environ.get("QA_JUEZ_MODELO", "").strip() or "gemini-2.5-flash"
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{modelo}:generateContent"
+        cuerpo = {"contents": [{"role": "user", "parts": [{"text": prompt}]}],
+                  "generationConfig": {"temperature": 0, "responseMimeType": "application/json"}}
+        for intento in range(4):   # plan gratuito: ante 429/503 espera y reintenta
+            st, r = _http_json(url, "POST", cuerpo, {"x-goog-api-key": gemini_key}, timeout=90)
+            if st in (429, 503):
+                time.sleep(15 * (intento + 1))
                 continue
-            return {"resultado": "FALLA", "motivo": f"La respuesta contiene una señal de error: «{re.search(pat, respuesta, re.I).group(0)}»", "metodo": "reglas"}
-    return {"resultado": "PASA", "motivo": "Respondió sin señales de error (evaluación por reglas; revisar contra el resultado esperado)", "metodo": "reglas"}
+            break
+        try:
+            txt = "".join(pt.get("text", "") for pt in r["candidates"][0]["content"]["parts"])
+        except Exception:
+            txt = ""
+    metodo = f"juez_llm ({modelo})"
+    try:
+        j = json.loads(txt[txt.index("{"): txt.rindex("}") + 1])
+        evals = j.get("criterios") or []
+    except Exception:
+        return {"resultado": "REVISAR", "motivo": "El juez IA no respondió o respondió mal: revisar a mano", "metodo": metodo}
+    if len(evals) < len(criterios):
+        return {"resultado": "REVISAR", "motivo": f"El juez evaluó {len(evals)} de {len(criterios)} criterios: revisar a mano",
+                "metodo": metodo, "criterios_eval": evals}
+    todo_n = _norm(todo)
+    fallados, dudosos = [], []
+    for e in evals:
+        nombre = str(e.get("criterio", ""))[:80]
+        if not e.get("cumple"):
+            (dudosos if e.get("incierto") else fallados).append(f"{nombre}: {str(e.get('motivo', ''))[:120]}")
+            continue
+        if e.get("incierto"):
+            dudosos.append(f"{nombre}: el juez no está seguro")
+            continue
+        if str(e.get("tipo", "presencia")).lower() != "ausencia":
+            ev = _norm(e.get("evidencia", ""))
+            # 2) Control anti-alucinación: la evidencia tiene que existir de verdad en la pantalla
+            if len(ev) < 6 or ev not in todo_n:
+                e["evidencia_verificada"] = False
+                dudosos.append(f"{nombre}: la evidencia citada no aparece en la pantalla")
+                continue
+            e["evidencia_verificada"] = True
+    if fallados:
+        return {"resultado": "FALLA", "motivo": " | ".join(fallados)[:500], "metodo": metodo, "criterios_eval": evals}
+    if dudosos:
+        return {"resultado": "REVISAR", "motivo": " | ".join(dudosos)[:500], "metodo": metodo, "criterios_eval": evals}
+    return {"resultado": "PASA", "motivo": f"{len(evals)}/{len(evals)} criterios verificados con evidencia. {str(j.get('motivo_general', ''))[:200]}",
+            "metodo": metodo, "criterios_eval": evals}
 
 
 class Progreso:
@@ -505,7 +559,7 @@ def ejecutar_chat_qa():
 
         for nro in range(1, total_rondas + 1):
             ronda = {"ronda": nro, "inicio": datetime.now(TZ_AR).strftime("%d-%m-%Y %H:%M:%S"), "restauracion": None,
-                     "completados": 0, "total": len(casos), "pasaron": 0, "fallaron": 0, "errores": 0, "resultados": []}
+                     "completados": 0, "total": len(casos), "pasaron": 0, "fallaron": 0, "revisar": 0, "errores": 0, "resultados": []}
             rondas.append(ronda)
             prog.data["ronda_actual"] = nro
             prog.data["rondas"] = [{k: v for k, v in r.items() if k != "resultados"} | {"fallas": [x["id"] for x in r["resultados"] if x["resultado"] != "PASA"]} for r in rondas]
@@ -566,7 +620,7 @@ def ejecutar_chat_qa():
                             break
                     res["estado"] = estado
                     res["respuesta_final"] = respuestas[-1] if respuestas else ""
-                    ev = evaluar_caso(caso, estado, res["respuesta_final"])
+                    ev = evaluar_caso(caso, estado, res["respuesta_final"], res["pasos"])
                 except Exception as exc:
                     res["estado"] = "ERROR"
                     res["respuesta_final"] = ""
@@ -593,6 +647,7 @@ def ejecutar_chat_qa():
                 ronda["pasaron"] += res["resultado"] == "PASA"
                 ronda["fallaron"] += res["resultado"] == "FALLA"
                 ronda["errores"] += res["resultado"] == "ERROR"
+                ronda["revisar"] += res["resultado"] == "REVISAR"
                 log(f"Ronda {nro} · {caso_id}: {res['resultado']} ({res['motivo'][:80]})")
                 prog.data["rondas"] = [{k: v for k, v in r.items() if k != "resultados"} | {"fallas": [x["id"] for x in r["resultados"] if x["resultado"] != "PASA"]} for r in rondas]
                 prog.publicar()
@@ -606,11 +661,12 @@ def ejecutar_chat_qa():
             shutil.copyfile(ultima_abs, latest_png)
     no_ok = [r for r in todos if r["resultado"] != "PASA"]
     reporte = {
-        "suite": "chat_qa", "version_agente": "2.0", "timestamp": timestamp, "estado_general": "ERROR" if no_ok else "OK",
+        "suite": "chat_qa", "version_agente": "2.3", "timestamp": timestamp, "estado_general": "ERROR" if no_ok else "OK",
         "url": url, "total_rondas": total_rondas, "casos_por_ronda": len(casos),
         "evaluacion": "juez_claude" if os.environ.get("ANTHROPIC_API_KEY") else ("juez_gemini" if os.environ.get("GEMINI_API_KEY") else "reglas"),
         "resumen": {"total": len(todos), "pasaron": sum(r["resultado"] == "PASA" for r in todos),
-                    "fallaron": sum(r["resultado"] == "FALLA" for r in todos), "errores": sum(r["resultado"] == "ERROR" for r in todos)},
+                    "fallaron": sum(r["resultado"] == "FALLA" for r in todos), "errores": sum(r["resultado"] == "ERROR" for r in todos),
+                    "revisar": sum(r["resultado"] == "REVISAR" for r in todos)},
         "rondas": [{k: v for k, v in r.items() if k != "resultados"} for r in rondas],
         "saludo_inicial": saludo_res, "cantidad_casos": len(todos), "resultados": todos,
     }
@@ -619,15 +675,16 @@ def ejecutar_chat_qa():
     shutil.copyfile(reporte_path, latest_json)
     # Export para pegar en Claude
     lineas = [f"# Fallas del QA de Eleonora · {timestamp}", "",
-              f"Rondas: {total_rondas} · Casos por ronda: {len(casos)} · Pasaron: {reporte['resumen']['pasaron']} · Fallaron: {reporte['resumen']['fallaron']} · Errores: {reporte['resumen']['errores']}", ""]
+              f"Rondas: {total_rondas} · Casos por ronda: {len(casos)} · Pasaron: {reporte['resumen']['pasaron']} · Fallaron: {reporte['resumen']['fallaron']} · A revisar: {reporte['resumen']['revisar']} · Errores: {reporte['resumen']['errores']}", ""]
     for r in no_ok:
         lineas += [f"## {r['id']} · ronda {r['ronda']} · {r['resultado']}", f"- Motivo: {r.get('motivo','')}",
+                   *[f"  - {'✓' if c.get('cumple') and c.get('evidencia_verificada') is not False and not c.get('incierto') else ('?' if c.get('cumple') or c.get('incierto') else '✕')} {c.get('criterio','')}: {c.get('motivo','')}" for c in (r.get('criterios_eval') or [])],
                    f"- Mensaje: {r.get('mensaje_enviado','')}", f"- Esperado: {r.get('resultado_esperado','')}",
                    f"- Respuesta de Eleonora: {str(r.get('respuesta_final',''))[:800]}", f"- Hora: {r.get('hora','')} · Captura: {r.get('captura','')}", ""]
     with open(fallas_md, "w", encoding="utf-8") as f:
         f.write("\n".join(lineas))
     prog.data["estado"] = "terminado"
-    prog.data["mensaje"] = f"Terminado: {reporte['resumen']['pasaron']} pasaron, {reporte['resumen']['fallaron']} fallaron, {reporte['resumen']['errores']} con error"
+    prog.data["mensaje"] = f"Terminado: {reporte['resumen']['pasaron']} pasaron, {reporte['resumen']['fallaron']} fallaron, {reporte['resumen']['revisar']} a revisar, {reporte['resumen']['errores']} con error"
     prog.publicar(forzar=True)
 
 
