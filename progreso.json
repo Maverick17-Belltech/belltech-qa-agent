@@ -1,49 +1,24 @@
 {
- "run_id": "48362494452",
- "estado": "terminado",
- "inicio": "09-12-2026 14:32:12",
- "total_rondas": 2,
- "total_casos": 2,
- "ronda_actual": 2,
+ "run_id": "48365008596",
+ "estado": "en_curso",
+ "inicio": "09-12-2026 14:44:20",
+ "total_rondas": 1,
+ "total_casos": 3,
+ "ronda_actual": 1,
  "rondas": [
   {
    "ronda": 1,
-   "inicio": "09-12-2026 14:32:16",
-   "restauracion": {
-    "ok": true,
-    "detalle": "emails: ok · borrar1: ok · borrar2: ok · borrar3: ok · cargar: ok"
-   },
-   "completados": 2,
-   "total": 2,
+   "inicio": "09-12-2026 14:44:23",
+   "restauracion": null,
+   "completados": 0,
+   "total": 3,
    "pasaron": 0,
-   "fallaron": 2,
+   "fallaron": 0,
    "revisar": 0,
    "errores": 0,
-   "fin": "09-12-2026 14:33:33",
-   "fallas": [
-    "CHAT-01",
-    "CHAT-02"
-   ]
-  },
-  {
-   "ronda": 2,
-   "inicio": "09-12-2026 14:33:33",
-   "restauracion": {
-    "ok": true,
-    "detalle": "emails: ok · borrar1: ok · borrar2: ok · borrar3: ok · cargar: ok"
-   },
-   "completados": 2,
-   "total": 2,
-   "pasaron": 0,
-   "fallaron": 1,
-   "revisar": 1,
-   "errores": 0,
-   "fallas": [
-    "CHAT-01",
-    "CHAT-02"
-   ]
+   "fallas": []
   }
  ],
- "mensaje": "Terminado: 0 pasaron, 3 fallaron, 1 a revisar, 0 con error",
- "actualizado": "09-12-2026 14:34:55"
+ "mensaje": "Ronda 1: restaurando la demo",
+ "actualizado": "09-12-2026 14:44:23"
 }
