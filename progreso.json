@@ -4,7 +4,7 @@
  "inicio": "09-12-2026 14:16:27",
  "total_rondas": 2,
  "total_casos": 3,
- "ronda_actual": 1,
+ "ronda_actual": 2,
  "rondas": [
   {
    "ronda": 1,
@@ -19,13 +19,26 @@
    "fallaron": 0,
    "revisar": 3,
    "errores": 0,
+   "fin": "09-12-2026 14:18:11",
    "fallas": [
     "CHAT-01",
     "CHAT-02",
     "CHAT-03"
    ]
+  },
+  {
+   "ronda": 2,
+   "inicio": "09-12-2026 14:18:11",
+   "restauracion": null,
+   "completados": 0,
+   "total": 3,
+   "pasaron": 0,
+   "fallaron": 0,
+   "revisar": 0,
+   "errores": 0,
+   "fallas": []
   }
  ],
- "mensaje": "Ronda 1: ejecutando CHAT-03 (3/3)",
- "actualizado": "09-12-2026 14:18:10"
+ "mensaje": "Ronda 2: restaurando la demo",
+ "actualizado": "09-12-2026 14:18:11"
 }
