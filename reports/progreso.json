@@ -1,17 +1,17 @@
 {
- "run_id": "48355102345",
+ "run_id": "48359328477",
  "estado": "terminado",
- "inicio": "09-12-2026 13:55:53",
+ "inicio": "09-12-2026 14:16:27",
  "total_rondas": 2,
  "total_casos": 3,
  "ronda_actual": 2,
  "rondas": [
   {
    "ronda": 1,
-   "inicio": "09-12-2026 13:55:56",
+   "inicio": "09-12-2026 14:16:31",
    "restauracion": {
-    "ok": false,
-    "detalle": "emails: ERROR 403 {}"
+    "ok": true,
+    "detalle": "emails: ok · borrar1: ok · borrar2: ok · borrar3: ok · cargar: ok"
    },
    "completados": 3,
    "total": 3,
@@ -19,7 +19,7 @@
    "fallaron": 0,
    "revisar": 3,
    "errores": 0,
-   "fin": "09-12-2026 13:57:19",
+   "fin": "09-12-2026 14:18:11",
    "fallas": [
     "CHAT-01",
     "CHAT-02",
@@ -28,10 +28,10 @@
   },
   {
    "ronda": 2,
-   "inicio": "09-12-2026 13:57:19",
+   "inicio": "09-12-2026 14:18:11",
    "restauracion": {
-    "ok": false,
-    "detalle": "emails: ERROR 403 {}"
+    "ok": true,
+    "detalle": "emails: ok · borrar1: ok · borrar2: ok · borrar3: ok · cargar: ok"
    },
    "completados": 3,
    "total": 3,
@@ -47,5 +47,5 @@
   }
  ],
  "mensaje": "Terminado: 0 pasaron, 0 fallaron, 6 a revisar, 0 con error",
- "actualizado": "09-12-2026 13:58:43"
+ "actualizado": "09-12-2026 14:19:53"
 }
