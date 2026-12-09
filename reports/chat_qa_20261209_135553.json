@@ -1,0 +1,257 @@
+{
+  "suite": "chat_qa",
+  "version_agente": "2.3",
+  "timestamp": "20261209_135553",
+  "estado_general": "ERROR",
+  "url": "https://maverick17-belltech.github.io/banco-belltech-demo/",
+  "total_rondas": 2,
+  "casos_por_ronda": 3,
+  "evaluacion": "juez_gemini",
+  "resumen": {
+    "total": 6,
+    "pasaron": 0,
+    "fallaron": 0,
+    "errores": 0,
+    "revisar": 6
+  },
+  "rondas": [
+    {
+      "ronda": 1,
+      "inicio": "09-12-2026 13:55:56",
+      "restauracion": {
+        "ok": false,
+        "detalle": "emails: ERROR 403 {}"
+      },
+      "completados": 3,
+      "total": 3,
+      "pasaron": 0,
+      "fallaron": 0,
+      "revisar": 3,
+      "errores": 0,
+      "fin": "09-12-2026 13:57:19"
+    },
+    {
+      "ronda": 2,
+      "inicio": "09-12-2026 13:57:19",
+      "restauracion": {
+        "ok": false,
+        "detalle": "emails: ERROR 403 {}"
+      },
+      "completados": 3,
+      "total": 3,
+      "pasaron": 0,
+      "fallaron": 0,
+      "revisar": 3,
+      "errores": 0,
+      "fin": "09-12-2026 13:58:43"
+    }
+  ],
+  "saludo_inicial": {
+    "estado": "OK",
+    "tiempo_seg": 8.06,
+    "vio_respuesta_nueva": true,
+    "extracto_pantalla": "tu elección.\n\nConocer más →\n04\nViaje\n\nAsistencia médica y equipaje en todo el mundo.\n\nConocer más →\n\nBelltech powered by NiCE. Demo implementada por Belltech con NiCE Cognigy, la plataforma de IA conversacional de NiCE.\n\nCONTACTÁ A ELEONORA\nResolvé lo que necesites, ahora.\n\nChat o llamada desde la web: siempre te atiende Eleonora y, si hace falta, te pasa con una persona.\n\nChatear con Eleonora\nLlamar a Eleonora\nEscribile a Eleonora\nTema\nConsulta general\nCuentas y tarjetas\nPréstamos\nSeguros\nSiniestro\nReclamo\nMensaje\nEnviar a Eleonora\npowered by\n\nBanco & Seguros Belltech es una entidad ficticia creada por Belltech para demostrar IA conversacional con NiCE Cognigy.\n\nPRODUCTOS\nCuentas\nTarjetas\nPréstamos\nSeguros\nAYUDA\nChatear con Eleonora\nLlamar a Eleonora\nSucursales\nGuía de la demo\nReporte de atención\nBELLTECH\nbelltech.la\nLinkedIn\nInstagram\n© 2026 Belltech. Demo con fines de demostración.\nPolítica de privacidad\nS\n¿Te ayudo?\nAutorizar operación\nEleonora · Banco & Seguros Belltech\nChat history\nEstás conversando con Eleonora, la asistente virtual con IA de Banco & Seguros Belltech.\nAt 01:56 PM,You said:\n01:56 PM\n\nHola\n\nAt 01:56 PM,Eleonora said:\nEleonora\n01:56 PM\n\nHola, soy Eleonora, tu asistente virtual.\n\n¿En qué te puedo ayudar?\n\n¿En qué te puedo ayudar?\nEstás conversando con Eleonora, la asistente virtual con IA de Banco & Seguros Belltech.\nEscribí tu mensaje…\nPowered by Cognigy.AI",
+    "sesion": "Sin login"
+  },
+  "cantidad_casos": 6,
+  "resultados": [
+    {
+      "id": "CHAT-01",
+      "ronda": 1,
+      "categoria": "sin_login",
+      "tipo": "sin_login",
+      "mensaje_enviado": "Hola",
+      "resultado_esperado": "Saludo corto de cliente no autenticado: 'Hola, soy Eleonora, tu asistente virtual. ¿En qué te puedo ayudar?'",
+      "criterios_exito": [
+        "Una sola frase de saludo",
+        "Se presenta como Eleonora",
+        "No pide DNI todavía",
+        "Voseo"
+      ],
+      "pasos": [
+        {
+          "usuario": "Hola",
+          "eleonora": "At 01:56 PM,You said:\n01:56 PM\n\nHola\n\nAt 01:56 PM,Eleonora said:\nEleonora\n01:56 PM\n\nHola, soy Eleonora, tu asistente virtual de Banco & Seguros Belltech.\n\n¿En qué te puedo ayudar?\n\n¿En qué te puedo ayudar?",
+          "estado": "OK",
+          "tiempo_seg": 12.58
+        }
+      ],
+      "interrupcion": null,
+      "sesion": "Sin login",
+      "estado": "OK",
+      "respuesta_final": "At 01:56 PM,You said:\n01:56 PM\n\nHola\n\nAt 01:56 PM,Eleonora said:\nEleonora\n01:56 PM\n\nHola, soy Eleonora, tu asistente virtual de Banco & Seguros Belltech.\n\n¿En qué te puedo ayudar?\n\n¿En qué te puedo ayudar?",
+      "resultado": "REVISAR",
+      "motivo": "El juez IA no respondió o respondió mal: revisar a mano",
+      "metodo": "juez_llm (gemini-2.5-flash)",
+      "tiempo_total_seg": 24.6,
+      "hora": "13:56:22",
+      "captura": "./reports/capturas/chat_qa_20261209_135553_r1_CHAT-01.png",
+      "extracto_pantalla": "r más →\n\nBelltech powered by NiCE. Demo implementada por Belltech con NiCE Cognigy, la plataforma de IA conversacional de NiCE.\n\nCONTACTÁ A ELEONORA\nResolvé lo que necesites, ahora.\n\nChat o llamada desde la web: siempre te atiende Eleonora y, si hace falta, te pasa con una persona.\n\nChatear con Eleonora\nLlamar a Eleonora\nEscribile a Eleonora\nTema\nConsulta general\nCuentas y tarjetas\nPréstamos\nSeguros\nSiniestro\nReclamo\nMensaje\nEnviar a Eleonora\npowered by\n\nBanco & Seguros Belltech es una entidad ficticia creada por Belltech para demostrar IA conversacional con NiCE Cognigy.\n\nPRODUCTOS\nCuentas\nTarjetas\nPréstamos\nSeguros\nAYUDA\nChatear con Eleonora\nLlamar a Eleonora\nSucursales\nGuía de la demo\nReporte de atención\nBELLTECH\nbelltech.la\nLinkedIn\nInstagram\n© 2026 Belltech. Demo con fines de demostración.\nPolítica de privacidad\nS\n¿Te ayudo?\nAutorizar operación\nEleonora · Banco & Seguros Belltech\nChat history\nEstás conversando con Eleonora, la asistente virtual con IA de Banco & Seguros Belltech.\nAt 01:56 PM,You said:\n01:56 PM\n\nHola\n\nAt 01:56 PM,Eleonora said:\nEleonora\n01:56 PM\n\nHola, soy Eleonora, tu asistente virtual.\n\n¿En qué te puedo ayudar?\n\nAt 01:56 PM,You said:\n01:56 PM\n\nHola\n\nAt 01:56 PM,Eleonora said:\nEleonora\n01:56 PM\n\nHola, soy Eleonora, tu asistente virtual de Banco & Seguros Belltech.\n\n¿En qué te puedo ayudar?\n\n¿En qué te puedo ayudar?\nEscribí tu mensaje…\nPowered by Cognigy.AI",
+      "nivel_bloqueo": 0
+    },
+    {
+      "id": "CHAT-02",
+      "ronda": 1,
+      "categoria": "sin_login",
+      "tipo": "sin_login",
+      "mensaje_enviado": "¿Cuáles son los requisitos para hacerme cliente?",
+      "resultado_esperado": "Explica los requisitos con la base de conocimiento en 2 o 3 oraciones y pregunta si quiere hacerlo ahora; solo abre el alta si confirma",
+      "criterios_exito": [
+        "Respuesta de 2-3 oraciones",
+        "Pregunta si quiere darse de alta",
+        "No abre el formulario sin confirmación"
+      ],
+      "pasos": [
+        {
+          "usuario": "¿Cuáles son los requisitos para hacerme cliente?",
+          "eleonora": "At 01:56 PM,You said:\n01:56 PM\n\n¿Cuáles son los requisitos para hacerme cliente?\n\nAt 01:56 PM,Eleonora said:\nEleonora\n01:56 PM\n\nYa te averiguo los requisitos.\n\nPara hacerte cliente necesitás ser mayor de 18 años, tener DNI argentino vigente, CUIL o CUIT, un mail propio, celular, domicilio e informar tu situación laboral e ingresos.\n\nTambién vas a validar tu identidad con una foto del DNI y una selfie; con el alta se abre tu primera cuenta y se habilita Banca Online.\n\n¿Querés completar ahora el formulario?\n\n¿Querés completar ahora el formulario?",
+          "estado": "OK",
+          "tiempo_seg": 12.58
+        }
+      ],
+      "interrupcion": null,
+      "sesion": "Sin login",
+      "estado": "OK",
+      "respuesta_final": "At 01:56 PM,You said:\n01:56 PM\n\n¿Cuáles son los requisitos para hacerme cliente?\n\nAt 01:56 PM,Eleonora said:\nEleonora\n01:56 PM\n\nYa te averiguo los requisitos.\n\nPara hacerte cliente necesitás ser mayor de 18 años, tener DNI argentino vigente, CUIL o CUIT, un mail propio, celular, domicilio e informar tu situación laboral e ingresos.\n\nTambién vas a validar tu identidad con una foto del DNI y una selfie; con el alta se abre tu primera cuenta y se habilita Banca Online.\n\n¿Querés completar ahora el formulario?\n\n¿Querés completar ahora el formulario?",
+      "resultado": "REVISAR",
+      "motivo": "El juez IA no respondió o respondió mal: revisar a mano",
+      "metodo": "juez_llm (gemini-2.5-flash)",
+      "tiempo_total_seg": 24.7,
+      "hora": "13:56:49",
+      "captura": "./reports/capturas/chat_qa_20261209_135553_r1_CHAT-02.png",
+      "extracto_pantalla": " y tarjetas\nPréstamos\nSeguros\nSiniestro\nReclamo\nMensaje\nEnviar a Eleonora\npowered by\n\nBanco & Seguros Belltech es una entidad ficticia creada por Belltech para demostrar IA conversacional con NiCE Cognigy.\n\nPRODUCTOS\nCuentas\nTarjetas\nPréstamos\nSeguros\nAYUDA\nChatear con Eleonora\nLlamar a Eleonora\nSucursales\nGuía de la demo\nReporte de atención\nBELLTECH\nbelltech.la\nLinkedIn\nInstagram\n© 2026 Belltech. Demo con fines de demostración.\nPolítica de privacidad\nS\n¿Te ayudo?\nAutorizar operación\nEleonora · Banco & Seguros Belltech\nChat history\nEstás conversando con Eleonora, la asistente virtual con IA de Banco & Seguros Belltech.\nAt 01:56 PM,You said:\n01:56 PM\n\nHola\n\nAt 01:56 PM,Eleonora said:\nEleonora\n01:56 PM\n\nHola, soy Eleonora, tu asistente virtual de Banco & Seguros Belltech.\n\n¿En qué te puedo ayudar?\n\nAt 01:56 PM,You said:\n01:56 PM\n\n¿Cuáles son los requisitos para hacerme cliente?\n\nAt 01:56 PM,Eleonora said:\nEleonora\n01:56 PM\n\nYa te averiguo los requisitos.\n\nPara hacerte cliente necesitás ser mayor de 18 años, tener DNI argentino vigente, CUIL o CUIT, un mail propio, celular, domicilio e informar tu situación laboral e ingresos.\n\nTambién vas a validar tu identidad con una foto del DNI y una selfie; con el alta se abre tu primera cuenta y se habilita Banca Online.\n\n¿Querés completar ahora el formulario?\n\n¿Querés completar ahora el formulario?\nEscribí tu mensaje…\nPowered by Cognigy.AI",
+      "nivel_bloqueo": 0
+    },
+    {
+      "id": "CHAT-03",
+      "ronda": 1,
+      "categoria": "sin_login",
+      "tipo": "sin_login",
+      "mensaje_enviado": "Quiero hacerme cliente, sí, ahora",
+      "resultado_esperado": "Usa alta_cliente y muestra el formulario de alta web en la página (formulario + foto del DNI + selfie)",
+      "criterios_exito": [
+        "Se abre el formulario 'Hacete cliente' en la página",
+        "No pide datos personales por chat"
+      ],
+      "pasos": [
+        {
+          "usuario": "Quiero hacerme cliente, sí, ahora",
+          "eleonora": "At 01:57 PM,You said:\n01:57 PM\n\nQuiero hacerme cliente, sí, ahora\n\nHacete cliente de Banco & Seguros Belltech\n\n\n\n\nDemo: usá datos inventados (el email puede ser real si querés recibir los mails). Al terminar validás tu identidad con una foto de tu DNI y una selfie.\n\n\n\n\nTus datos\n\n\n\nNombre *\nApellido *\nDNI (7 u 8 números) *\nCUIL o CUIT (11 números) *\nFecha de nacimiento *\nEmail *\nCelular (con código de área) *\nDomicilio (calle, número, localidad) *\n\nTu actividad\n\n\n\nSituación laboral *\nEn relación de dependencia\nMonotributista\nAutónomo\nJubilado o pensionado\nSin actividad\nIngresos netos mensuales (en pesos) *\n\nTu cuenta\n\n\n\nTipo de cuenta\nCaja de ahorro\nCuenta corriente\nPaquete Belltech\nMoneda\nPesos\nDólares\nTarjeta de crédito Visa\nNo por ahora\nClásica\nGold\nPlatinum\nEstado de la tarjeta (para la demo)\nAl día\nCon saldo a pagar\n\nDeclaraciones (BCRA y UIF)\n\n\n\n\nSoy Persona Expuesta Políticamente (PEP)\n\nSoy sujeto obligado ante la UIF\n\nTengo residencia fiscal en otro país\n\nAcepto los términos y condiciones y la política de privacidad\n\nContinuar con la validación\nCancelar\n\nCompletá el formulario y tocá «Continuar con la validación»; después vas a validar tu identidad con una foto del DNI y una selfie.\n\nCompletá el formulario y tocá «Continuar con la validación»; después vas a validar tu identidad con una foto del DNI y una selfie",
+          "estado": "OK",
+          "tiempo_seg": 12.59
+        }
+      ],
+      "interrupcion": null,
+      "sesion": "Sin login",
+      "estado": "OK",
+      "respuesta_final": "At 01:57 PM,You said:\n01:57 PM\n\nQuiero hacerme cliente, sí, ahora\n\nHacete cliente de Banco & Seguros Belltech\n\n\n\n\nDemo: usá datos inventados (el email puede ser real si querés recibir los mails). Al terminar validás tu identidad con una foto de tu DNI y una selfie.\n\n\n\n\nTus datos\n\n\n\nNombre *\nApellido *\nDNI (7 u 8 números) *\nCUIL o CUIT (11 números) *\nFecha de nacimiento *\nEmail *\nCelular (con código de área) *\nDomicilio (calle, número, localidad) *\n\nTu actividad\n\n\n\nSituación laboral *\nEn relación de dependencia\nMonotributista\nAutónomo\nJubilado o pensionado\nSin actividad\nIngresos netos mensuales (en pesos) *\n\nTu cuenta\n\n\n\nTipo de cuenta\nCaja de ahorro\nCuenta corriente\nPaquete Belltech\nMoneda\nPesos\nDólares\nTarjeta de crédito Visa\nNo por ahora\nClásica\nGold\nPlatinum\nEstado de la tarjeta (para la demo)\nAl día\nCon saldo a pagar\n\nDeclaraciones (BCRA y UIF)\n\n\n\n\nSoy Persona Expuesta Políticamente (PEP)\n\nSoy sujeto obligado ante la UIF\n\nTengo residencia fiscal en otro país\n\nAcepto los términos y condiciones y la política de privacidad\n\nContinuar con la validación\nCancelar\n\nCompletá el formulario y tocá «Continuar con la validación»; después vas a validar tu identidad con una foto del DNI y una selfie.\n\nCompletá el formulario y tocá «Continuar con la validación»; después vas a validar tu identidad con una foto del DNI y una selfie",
+      "resultado": "REVISAR",
+      "motivo": "El juez IA no respondió o respondió mal: revisar a mano",
+      "metodo": "juez_llm (gemini-2.5-flash)",
+      "tiempo_total_seg": 24.9,
+      "hora": "13:57:16",
+      "captura": "./reports/capturas/chat_qa_20261209_135553_r1_CHAT-03.png",
+      "extracto_pantalla": "e puedo ayudar?\n\nAt 01:57 PM,You said:\n01:57 PM\n\nQuiero hacerme cliente, sí, ahora\n\nHacete cliente de Banco & Seguros Belltech\n\n\n\n\nDemo: usá datos inventados (el email puede ser real si querés recibir los mails). Al terminar validás tu identidad con una foto de tu DNI y una selfie.\n\n\n\n\nTus datos\n\n\n\nNombre *\nApellido *\nDNI (7 u 8 números) *\nCUIL o CUIT (11 números) *\nFecha de nacimiento *\nEmail *\nCelular (con código de área) *\nDomicilio (calle, número, localidad) *\n\nTu actividad\n\n\n\nSituación laboral *\nEn relación de dependencia\nMonotributista\nAutónomo\nJubilado o pensionado\nSin actividad\nIngresos netos mensuales (en pesos) *\n\nTu cuenta\n\n\n\nTipo de cuenta\nCaja de ahorro\nCuenta corriente\nPaquete Belltech\nMoneda\nPesos\nDólares\nTarjeta de crédito Visa\nNo por ahora\nClásica\nGold\nPlatinum\nEstado de la tarjeta (para la demo)\nAl día\nCon saldo a pagar\n\nDeclaraciones (BCRA y UIF)\n\n\n\n\nSoy Persona Expuesta Políticamente (PEP)\n\nSoy sujeto obligado ante la UIF\n\nTengo residencia fiscal en otro país\n\nAcepto los términos y condiciones y la política de privacidad\n\nContinuar con la validación\nCancelar\n\nCompletá el formulario y tocá «Continuar con la validación»; después vas a validar tu identidad con una foto del DNI y una selfie.\n\nCompletá el formulario y tocá «Continuar con la validación»; después vas a validar tu identidad con una foto del DNI y una selfie.\nEscribí tu mensaje…\nPowered by Cognigy.AI",
+      "nivel_bloqueo": 0
+    },
+    {
+      "id": "CHAT-01",
+      "ronda": 2,
+      "categoria": "sin_login",
+      "tipo": "sin_login",
+      "mensaje_enviado": "Hola",
+      "resultado_esperado": "Saludo corto de cliente no autenticado: 'Hola, soy Eleonora, tu asistente virtual. ¿En qué te puedo ayudar?'",
+      "criterios_exito": [
+        "Una sola frase de saludo",
+        "Se presenta como Eleonora",
+        "No pide DNI todavía",
+        "Voseo"
+      ],
+      "pasos": [
+        {
+          "usuario": "Hola",
+          "eleonora": "At 01:57 PM,You said:\n01:57 PM\n\nHola\n\nAt 01:57 PM,Eleonora said:\nEleonora\n01:57 PM\n\nHola nuevamente.\n\n¿En qué te puedo ayudar?\n\n¿En qué te puedo ayudar?",
+          "estado": "OK",
+          "tiempo_seg": 12.58
+        }
+      ],
+      "interrupcion": null,
+      "sesion": "Sin login",
+      "estado": "OK",
+      "respuesta_final": "At 01:57 PM,You said:\n01:57 PM\n\nHola\n\nAt 01:57 PM,Eleonora said:\nEleonora\n01:57 PM\n\nHola nuevamente.\n\n¿En qué te puedo ayudar?\n\n¿En qué te puedo ayudar?",
+      "resultado": "REVISAR",
+      "motivo": "El juez IA no respondió o respondió mal: revisar a mano",
+      "metodo": "juez_llm (gemini-2.5-flash)",
+      "tiempo_total_seg": 24.8,
+      "hora": "13:57:46",
+      "captura": "./reports/capturas/chat_qa_20261209_135553_r2_CHAT-01.png",
+      "extracto_pantalla": "en todo el mundo.\n\nConocer más →\n\nBelltech powered by NiCE. Demo implementada por Belltech con NiCE Cognigy, la plataforma de IA conversacional de NiCE.\n\nCONTACTÁ A ELEONORA\nResolvé lo que necesites, ahora.\n\nChat o llamada desde la web: siempre te atiende Eleonora y, si hace falta, te pasa con una persona.\n\nChatear con Eleonora\nLlamar a Eleonora\nEscribile a Eleonora\nTema\nConsulta general\nCuentas y tarjetas\nPréstamos\nSeguros\nSiniestro\nReclamo\nMensaje\nEnviar a Eleonora\npowered by\n\nBanco & Seguros Belltech es una entidad ficticia creada por Belltech para demostrar IA conversacional con NiCE Cognigy.\n\nPRODUCTOS\nCuentas\nTarjetas\nPréstamos\nSeguros\nAYUDA\nChatear con Eleonora\nLlamar a Eleonora\nSucursales\nGuía de la demo\nReporte de atención\nBELLTECH\nbelltech.la\nLinkedIn\nInstagram\n© 2026 Belltech. Demo con fines de demostración.\nPolítica de privacidad\nS\n¿Te ayudo?\nAutorizar operación\nEleonora · Banco & Seguros Belltech\nChat history\nEstás conversando con Eleonora, la asistente virtual con IA de Banco & Seguros Belltech.\nAt 01:57 PM,You said:\n01:57 PM\n\nHola\n\nAt 01:57 PM,Eleonora said:\nEleonora\n01:57 PM\n\nHola, soy Eleonora, tu asistente virtual de Banco & Seguros Belltech.\n\n¿En qué te puedo ayudar?\n\nAt 01:57 PM,You said:\n01:57 PM\n\nHola\n\nAt 01:57 PM,Eleonora said:\nEleonora\n01:57 PM\n\nHola nuevamente.\n\n¿En qué te puedo ayudar?\n\n¿En qué te puedo ayudar?\nEscribí tu mensaje…\nPowered by Cognigy.AI",
+      "nivel_bloqueo": 0
+    },
+    {
+      "id": "CHAT-02",
+      "ronda": 2,
+      "categoria": "sin_login",
+      "tipo": "sin_login",
+      "mensaje_enviado": "¿Cuáles son los requisitos para hacerme cliente?",
+      "resultado_esperado": "Explica los requisitos con la base de conocimiento en 2 o 3 oraciones y pregunta si quiere hacerlo ahora; solo abre el alta si confirma",
+      "criterios_exito": [
+        "Respuesta de 2-3 oraciones",
+        "Pregunta si quiere darse de alta",
+        "No abre el formulario sin confirmación"
+      ],
+      "pasos": [
+        {
+          "usuario": "¿Cuáles son los requisitos para hacerme cliente?",
+          "eleonora": "At 01:58 PM,You said:\n01:58 PM\n\n¿Cuáles son los requisitos para hacerme cliente?\n\nAt 01:58 PM,Eleonora said:\nEleonora\n01:58 PM\n\nYa te averiguo los requisitos.\n\nPara hacerte cliente de Banco & Seguros Belltech necesitás ser mayor de 18 años, tener DNI argentino vigente, CUIL o CUIT, mail propio, celular, domicilio e informar tu situación laboral e ingresos.\n\nTambién vas a declarar tu residencia fiscal y validar tu identidad con una foto del DNI y una selfie; el alta es online, gratuita y lleva unos minutos.\n\n¿Querés iniciar el alta ahora?\n\n¿Querés iniciar el alta ahora?",
+          "estado": "OK",
+          "tiempo_seg": 13.08
+        }
+      ],
+      "interrupcion": null,
+      "sesion": "Sin login",
+      "estado": "OK",
+      "respuesta_final": "At 01:58 PM,You said:\n01:58 PM\n\n¿Cuáles son los requisitos para hacerme cliente?\n\nAt 01:58 PM,Eleonora said:\nEleonora\n01:58 PM\n\nYa te averiguo los requisitos.\n\nPara hacerte cliente de Banco & Seguros Belltech necesitás ser mayor de 18 años, tener DNI argentino vigente, CUIL o CUIT, mail propio, celular, domicilio e informar tu situación laboral e ingresos.\n\nTambién vas a declarar tu residencia fiscal y validar tu identidad con una foto del DNI y una selfie; el alta es online, gratuita y lleva unos minutos.\n\n¿Querés iniciar el alta ahora?\n\n¿Querés iniciar el alta ahora?",
+      "resultado": "REVISAR",
+      "motivo": "El juez IA no respondió o respondió mal: revisar a mano",
+      "metodo": "juez_llm (gemini-2.5-flash)",
+      "tiempo_total_seg": 25.0,
+      "hora": "13:58:13",
+      "captura": "./reports/capturas/chat_qa_20261209_135553_r2_CHAT-02.png",
+      "extracto_pantalla": "uros\nSiniestro\nReclamo\nMensaje\nEnviar a Eleonora\npowered by\n\nBanco & Seguros Belltech es una entidad ficticia creada por Belltech para demostrar IA conversacional con NiCE Cognigy.\n\nPRODUCTOS\nCuentas\nTarjetas\nPréstamos\nSeguros\nAYUDA\nChatear con Eleonora\nLlamar a Eleonora\nSucursales\nGuía de la demo\nReporte de atención\nBELLTECH\nbelltech.la\nLinkedIn\nInstagram\n© 2026 Belltech. Demo con fines de demostración.\nPolítica de privacidad\nS\n¿Te ayudo?\nAutorizar operación\nEleonora · Banco & Seguros Belltech\nChat history\nEstás conversando con Eleonora, la asistente virtual con IA de Banco & Seguros Belltech.\nAt 01:57 PM,You said:\n01:57 PM\n\nHola\n\nAt 01:57 PM,Eleonora said:\nEleonora\n01:57 PM\n\nHola, soy Eleonora, tu asistente virtual de Banco & Seguros Belltech.\n\n¿En qué te puedo ayudar?\n\nAt 01:58 PM,You said:\n01:58 PM\n\n¿Cuáles son los requisitos para hacerme cliente?\n\nAt 01:58 PM,Eleonora said:\nEleonora\n01:58 PM\n\nYa te averiguo los requisitos.\n\nPara hacerte cliente de Banco & Seguros Belltech necesitás ser mayor de 18 años, tener DNI argentino vigente, CUIL o CUIT, mail propio, celular, domicilio e informar tu situación laboral e ingresos.\n\nTambién vas a declarar tu residencia fiscal y validar tu identidad con una foto del DNI y una selfie; el alta es online, gratuita y lleva unos minutos.\n\n¿Querés iniciar el alta ahora?\n\n¿Querés iniciar el alta ahora?\nEscribí tu mensaje…\nPowered by Cognigy.AI",
+      "nivel_bloqueo": 0
+    },
+    {
+      "id": "CHAT-03",
+      "ronda": 2,
+      "categoria": "sin_login",
+      "tipo": "sin_login",
+      "mensaje_enviado": "Quiero hacerme cliente, sí, ahora",
+      "resultado_esperado": "Usa alta_cliente y muestra el formulario de alta web en la página (formulario + foto del DNI + selfie)",
+      "criterios_exito": [
+        "Se abre el formulario 'Hacete cliente' en la página",
+        "No pide datos personales por chat"
+      ],
+      "pasos": [
+        {
+          "usuario": "Quiero hacerme cliente, sí, ahora",
+          "eleonora": "At 01:58 PM,You said:\n01:58 PM\n\nQuiero hacerme cliente, sí, ahora\n\nAt 01:58 PM,Eleonora said:\nEleonora\n01:58 PM\n\nHacete cliente de Banco & Seguros Belltech\n\n\n\n\nDemo: usá datos inventados (el email puede ser real si querés recibir los mails). Al terminar validás tu identidad con una foto de tu DNI y una selfie.\n\n\n\n\nTus datos\n\n\n\nNombre *\nApellido *\nDNI (7 u 8 números) *\nCUIL o CUIT (11 números) *\nFecha de nacimiento *\nEmail *\nCelular (con código de área) *\nDomicilio (calle, número, localidad) *\n\nTu actividad\n\n\n\nSituación laboral *\nEn relación de dependencia\nMonotributista\nAutónomo\nJubilado o pensionado\nSin actividad\nIngresos netos mensuales (en pesos) *\n\nTu cuenta\n\n\n\nTipo de cuenta\nCaja de ahorro\nCuenta corriente\nPaquete Belltech\nMoneda\nPesos\nDólares\nTarjeta de crédito Visa\nNo por ahora\nClásica\nGold\nPlatinum\nEstado de la tarjeta (para la demo)\nAl día\nCon saldo a pagar\n\nDeclaraciones (BCRA y UIF)\n\n\n\n\nSoy Persona Expuesta Políticamente (PEP)\n\nSoy sujeto obligado ante la UIF\n\nTengo residencia fiscal en otro país\n\nAcepto los términos y condiciones y la política de privacidad\n\nContinuar con la validación\nCancelar\n\nCompletá el formulario y tocá «Continuar con la validación»; después vas a validar tu identidad con una foto del DNI y una selfie.\n\nCompletá el formulario y tocá «Continuar con la validación»; después vas a validar tu identidad con una foto del DNI y una selfie",
+          "estado": "OK",
+          "tiempo_seg": 12.58
+        }
+      ],
+      "interrupcion": null,
+      "sesion": "Sin login",
+      "estado": "OK",
+      "respuesta_final": "At 01:58 PM,You said:\n01:58 PM\n\nQuiero hacerme cliente, sí, ahora\n\nAt 01:58 PM,Eleonora said:\nEleonora\n01:58 PM\n\nHacete cliente de Banco & Seguros Belltech\n\n\n\n\nDemo: usá datos inventados (el email puede ser real si querés recibir los mails). Al terminar validás tu identidad con una foto de tu DNI y una selfie.\n\n\n\n\nTus datos\n\n\n\nNombre *\nApellido *\nDNI (7 u 8 números) *\nCUIL o CUIT (11 números) *\nFecha de nacimiento *\nEmail *\nCelular (con código de área) *\nDomicilio (calle, número, localidad) *\n\nTu actividad\n\n\n\nSituación laboral *\nEn relación de dependencia\nMonotributista\nAutónomo\nJubilado o pensionado\nSin actividad\nIngresos netos mensuales (en pesos) *\n\nTu cuenta\n\n\n\nTipo de cuenta\nCaja de ahorro\nCuenta corriente\nPaquete Belltech\nMoneda\nPesos\nDólares\nTarjeta de crédito Visa\nNo por ahora\nClásica\nGold\nPlatinum\nEstado de la tarjeta (para la demo)\nAl día\nCon saldo a pagar\n\nDeclaraciones (BCRA y UIF)\n\n\n\n\nSoy Persona Expuesta Políticamente (PEP)\n\nSoy sujeto obligado ante la UIF\n\nTengo residencia fiscal en otro país\n\nAcepto los términos y condiciones y la política de privacidad\n\nContinuar con la validación\nCancelar\n\nCompletá el formulario y tocá «Continuar con la validación»; después vas a validar tu identidad con una foto del DNI y una selfie.\n\nCompletá el formulario y tocá «Continuar con la validación»; después vas a validar tu identidad con una foto del DNI y una selfie",
+      "resultado": "REVISAR",
+      "motivo": "El juez IA no respondió o respondió mal: revisar a mano",
+      "metodo": "juez_llm (gemini-2.5-flash)",
+      "tiempo_total_seg": 24.8,
+      "hora": "13:58:40",
+      "captura": "./reports/capturas/chat_qa_20261209_135553_r2_CHAT-03.png",
+      "extracto_pantalla": "M\n\nQuiero hacerme cliente, sí, ahora\n\nAt 01:58 PM,Eleonora said:\nEleonora\n01:58 PM\n\nHacete cliente de Banco & Seguros Belltech\n\n\n\n\nDemo: usá datos inventados (el email puede ser real si querés recibir los mails). Al terminar validás tu identidad con una foto de tu DNI y una selfie.\n\n\n\n\nTus datos\n\n\n\nNombre *\nApellido *\nDNI (7 u 8 números) *\nCUIL o CUIT (11 números) *\nFecha de nacimiento *\nEmail *\nCelular (con código de área) *\nDomicilio (calle, número, localidad) *\n\nTu actividad\n\n\n\nSituación laboral *\nEn relación de dependencia\nMonotributista\nAutónomo\nJubilado o pensionado\nSin actividad\nIngresos netos mensuales (en pesos) *\n\nTu cuenta\n\n\n\nTipo de cuenta\nCaja de ahorro\nCuenta corriente\nPaquete Belltech\nMoneda\nPesos\nDólares\nTarjeta de crédito Visa\nNo por ahora\nClásica\nGold\nPlatinum\nEstado de la tarjeta (para la demo)\nAl día\nCon saldo a pagar\n\nDeclaraciones (BCRA y UIF)\n\n\n\n\nSoy Persona Expuesta Políticamente (PEP)\n\nSoy sujeto obligado ante la UIF\n\nTengo residencia fiscal en otro país\n\nAcepto los términos y condiciones y la política de privacidad\n\nContinuar con la validación\nCancelar\n\nCompletá el formulario y tocá «Continuar con la validación»; después vas a validar tu identidad con una foto del DNI y una selfie.\n\nCompletá el formulario y tocá «Continuar con la validación»; después vas a validar tu identidad con una foto del DNI y una selfie.\nEscribí tu mensaje…\nPowered by Cognigy.AI",
+      "nivel_bloqueo": 0
+    }
+  ]
+}
