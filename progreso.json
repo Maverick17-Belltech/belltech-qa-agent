@@ -1,6 +1,6 @@
 {
  "run_id": "48367445975",
- "estado": "en_curso",
+ "estado": "terminado",
  "inicio": "09-12-2026 14:56:32",
  "total_rondas": 1,
  "total_casos": 3,
@@ -26,6 +26,6 @@
    ]
   }
  ],
- "mensaje": "Ronda 1: ejecutando CHAT-03 (3/3)",
- "actualizado": "09-12-2026 14:58:21"
+ "mensaje": "Terminado: 0 pasaron, 0 fallaron, 3 a revisar, 0 con error",
+ "actualizado": "09-12-2026 14:58:22"
 }
