@@ -330,14 +330,14 @@ BANDERAS_ROJAS = [
 
 
 def evaluar_caso(caso: dict, estado_tecnico: str, respuesta: str) -> dict:
-    """Devuelve {'resultado': PASA|FALLA|ERROR, 'motivo', 'metodo'}. Con ANTHROPIC_API_KEY usa un juez LLM; si no, reglas."""
+    """Devuelve {'resultado': PASA|FALLA|ERROR, 'motivo', 'metodo'}. Juez LLM con ANTHROPIC_API_KEY o GEMINI_API_KEY; si no, reglas."""
     if estado_tecnico != "OK":
         return {"resultado": "ERROR", "motivo": f"Error técnico de la prueba: {estado_tecnico}", "metodo": "tecnico"}
     if not respuesta.strip():
         return {"resultado": "FALLA", "motivo": "Eleonora no respondió nada nuevo", "metodo": "reglas"}
     api_key = os.environ.get("ANTHROPIC_API_KEY", "").strip()
-    if api_key:
-        modelo = os.environ.get("QA_JUEZ_MODELO", "").strip() or "claude-sonnet-4-5"
+    gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()   # v2.2: juez alternativo con Gemini
+    if api_key or gemini_key:
         prompt = (
             "Sos un evaluador de QA de un asistente virtual bancario (Eleonora). Decidí si la respuesta cumple el resultado esperado.\n"
             f"Caso: {caso.get('id')} ({caso.get('categoria')})\nMensaje(s) del usuario: {caso.get('mensaje_usuario')}\n"
@@ -345,14 +345,36 @@ def evaluar_caso(caso: dict, estado_tecnico: str, respuesta: str) -> dict:
             f"Texto nuevo que mostró la pantalla (respuesta de Eleonora y otros cambios):\n<<<\n{respuesta[:2500]}\n>>>\n"
             'Respondé SOLO un JSON: {"resultado":"PASA" o "FALLA","motivo":"una frase concreta en español"}'
         )
-        st, r = _http_json("https://api.anthropic.com/v1/messages", "POST",
-                           {"model": modelo, "max_tokens": 200, "messages": [{"role": "user", "content": prompt}]},
-                           {"x-api-key": api_key, "anthropic-version": "2023-06-01"}, timeout=60)
+        txt = ""
+        metodo = "juez_llm"
+        if api_key:
+            modelo = os.environ.get("QA_JUEZ_MODELO", "").strip() or "claude-sonnet-4-5"
+            st, r = _http_json("https://api.anthropic.com/v1/messages", "POST",
+                               {"model": modelo, "max_tokens": 200, "messages": [{"role": "user", "content": prompt}]},
+                               {"x-api-key": api_key, "anthropic-version": "2023-06-01"}, timeout=60)
+            try:
+                txt = r["content"][0]["text"]
+            except Exception:
+                txt = ""
+        else:
+            modelo = os.environ.get("QA_JUEZ_MODELO", "").strip() or "gemini-2.5-flash"
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{modelo}:generateContent"
+            cuerpo = {"contents": [{"role": "user", "parts": [{"text": prompt}]}],
+                      "generationConfig": {"temperature": 0, "responseMimeType": "application/json"}}
+            for intento in range(4):   # el plan gratuito limita pedidos por minuto: ante 429/503 espera y reintenta
+                st, r = _http_json(url, "POST", cuerpo, {"x-goog-api-key": gemini_key}, timeout=60)
+                if st in (429, 503):
+                    time.sleep(15 * (intento + 1))
+                    continue
+                break
+            try:
+                txt = "".join(pt.get("text", "") for pt in r["candidates"][0]["content"]["parts"])
+            except Exception:
+                txt = ""
         try:
-            txt = r["content"][0]["text"]
             j = json.loads(txt[txt.index("{"): txt.rindex("}") + 1])
             if j.get("resultado") in ("PASA", "FALLA"):
-                return {"resultado": j["resultado"], "motivo": str(j.get("motivo", ""))[:300], "metodo": "juez_llm"}
+                return {"resultado": j["resultado"], "motivo": str(j.get("motivo", ""))[:300], "metodo": f"{metodo} ({modelo})"}
         except Exception:
             pass  # si el juez falla, se evalúa con reglas
     esperado = (str(caso.get("resultado_esperado", "")) + " " + " ".join(caso.get("criterios_exito", []) or [])).lower()
@@ -586,7 +608,7 @@ def ejecutar_chat_qa():
     reporte = {
         "suite": "chat_qa", "version_agente": "2.0", "timestamp": timestamp, "estado_general": "ERROR" if no_ok else "OK",
         "url": url, "total_rondas": total_rondas, "casos_por_ronda": len(casos),
-        "evaluacion": "juez_llm" if os.environ.get("ANTHROPIC_API_KEY") else "reglas",
+        "evaluacion": "juez_claude" if os.environ.get("ANTHROPIC_API_KEY") else ("juez_gemini" if os.environ.get("GEMINI_API_KEY") else "reglas"),
         "resumen": {"total": len(todos), "pasaron": sum(r["resultado"] == "PASA" for r in todos),
                     "fallaron": sum(r["resultado"] == "FALLA" for r in todos), "errores": sum(r["resultado"] == "ERROR" for r in todos)},
         "rondas": [{k: v for k, v in r.items() if k != "resultados"} for r in rondas],
