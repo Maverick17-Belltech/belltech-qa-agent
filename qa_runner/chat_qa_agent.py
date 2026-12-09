@@ -383,7 +383,7 @@ def evaluar_caso(caso: dict, estado_tecnico: str, respuesta: str, pasos: list = 
         'Respondé SOLO este JSON: {"criterios":[{"criterio":"...","tipo":"presencia|ausencia","cumple":true|false,'
         '"incierto":true|false,"evidencia":"fragmento literal o vacío","motivo":"breve"}],"motivo_general":"una frase en español"}'
     )
-    txt, modelo = "", ""
+    txt, modelo, st, r = "", "", 0, {}
     if api_key:
         modelo = os.environ.get("QA_JUEZ_MODELO", "").strip() or "claude-sonnet-4-5"
         st, r = _http_json("https://api.anthropic.com/v1/messages", "POST",
@@ -413,7 +413,17 @@ def evaluar_caso(caso: dict, estado_tecnico: str, respuesta: str, pasos: list = 
         j = json.loads(txt[txt.index("{"): txt.rindex("}") + 1])
         evals = j.get("criterios") or []
     except Exception:
-        return {"resultado": "REVISAR", "motivo": "El juez IA no respondió o respondió mal: revisar a mano", "metodo": metodo}
+        err = ""
+        if isinstance(r, dict):
+            e = r.get("error")
+            err = (e.get("message") if isinstance(e, dict) else str(e or "")) or ""
+            if not err and r.get("candidates"):
+                err = "finishReason=" + str(r["candidates"][0].get("finishReason", ""))
+            if not err and r.get("promptFeedback"):
+                err = "bloqueado: " + json.dumps(r["promptFeedback"])[:150]
+        detalle = f"HTTP {st}" + (f": {err[:220]}" if err else "") + (f" · texto: {txt[:120]}" if txt and st == 200 else "")
+        print(f"[juez] {caso.get('id')}: {detalle}", flush=True)
+        return {"resultado": "REVISAR", "motivo": f"El juez IA no respondió o respondió mal ({detalle}): revisar a mano", "metodo": metodo}
     if len(evals) < len(criterios):
         return {"resultado": "REVISAR", "motivo": f"El juez evaluó {len(evals)} de {len(criterios)} criterios: revisar a mano",
                 "metodo": metodo, "criterios_eval": evals}
