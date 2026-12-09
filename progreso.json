@@ -13,18 +13,19 @@
     "ok": true,
     "detalle": "emails: ok · borrar1: ok · borrar2: ok · borrar3: ok · cargar: ok"
    },
-   "completados": 2,
+   "completados": 3,
    "total": 3,
    "pasaron": 0,
    "fallaron": 0,
-   "revisar": 2,
+   "revisar": 3,
    "errores": 0,
    "fallas": [
     "CHAT-01",
-    "CHAT-02"
+    "CHAT-02",
+    "CHAT-03"
    ]
   }
  ],
- "mensaje": "Ronda 1: ejecutando CHAT-02 (2/3)",
- "actualizado": "09-12-2026 14:17:43"
+ "mensaje": "Ronda 1: ejecutando CHAT-03 (3/3)",
+ "actualizado": "09-12-2026 14:18:10"
 }
