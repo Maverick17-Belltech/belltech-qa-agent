@@ -59,6 +59,25 @@
       padding: 16px; overflow-x: auto; font-size: 0.84rem; color: #d1d9e0; max-height: 440px;
     }
     .hidden { display: none; }
+    /* v2: configuración, progreso en vivo y reporte por rondas */
+    .cfg { display:flex; gap:14px; flex-wrap:wrap; align-items:flex-end; margin-top:16px; }
+    .cfg label { display:block; font-size:.8rem; color:var(--muted); margin-bottom:4px; }
+    .cfg input[type=number] { width:110px; }
+    .cfg .chk { display:flex; align-items:center; gap:8px; padding-bottom:10px; font-size:.9rem; color:var(--text); }
+    .cfg .chk input { width:auto; margin:0; }
+    .ronda { background:#12171d; border:1px solid var(--border); border-radius:10px; padding:12px 14px; margin-top:10px; }
+    .ronda-top { display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; font-weight:600; }
+    .barra { height:8px; background:#232b36; border-radius:6px; overflow:hidden; margin-top:8px; display:flex; }
+    .barra i { display:block; height:100%; }
+    .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin:12px 0; }
+    .kpi { background:#12171d; border:1px solid var(--border); border-radius:10px; padding:12px 14px; cursor:pointer; }
+    .kpi b { display:block; font-size:1.7rem; margin-top:4px; }
+    .kpi.sel { outline:2px solid var(--orange); }
+    .filtros { display:flex; gap:8px; flex-wrap:wrap; margin:6px 0 12px; }
+    .filtros button { padding:7px 12px; font-size:.85rem; }
+    .filtros button.on { background:var(--orange); color:#fff; border-color:var(--orange); }
+    .motivo { font-size:.85rem; margin-top:8px; }
+    .pill-warn { background: rgba(245,158,11,.15); color: var(--warn); padding:3px 10px; border-radius:999px; font-size:.75rem; font-weight:700; }
 
     /* Estilos de conversación tipo chat para el reporte */
     .chat-case {
@@ -177,6 +196,11 @@
           <button class="btn-secondary" onclick="cerrarSesionAdmin()">Cerrar sesión</button>
         </div>
 
+        <div class="cfg">
+          <div><label>Rondas (repite todos los casos)</label><input id="cfgRondas" type="number" min="1" max="10" value="1"></div>
+          <div><label>Casos por ronda (0 = todos)</label><input id="cfgMax" type="number" min="0" max="80" value="0"></div>
+          <label class="chk"><input id="cfgRestaurar" type="checkbox" checked> Restaurar la demo antes de cada ronda</label>
+        </div>
         <div class="actions-bar">
           <button id="btnChat" class="btn-primary" onclick="dispararQA('chat')">▶ Ejecutar QA Agent para Chat</button>
           <button id="btnVoice" class="btn-primary" onclick="dispararQA('voice')">🎙 Ejecutar QA Agent para Voz</button>
@@ -189,9 +213,27 @@
         </div>
       </div>
 
+      <div class="card" id="progresoCard">
+        <h2>Progreso en vivo</h2>
+        <div id="progresoMsg" class="muted">Sin ejecución en curso.</div>
+        <div id="progresoRondas"></div>
+      </div>
+
       <div class="card">
         <h2>Último Reporte Generado</h2>
-        <div id="reportSummary" class="muted" style="margin-bottom: 16px;">Cargando reporte...</div>
+        <div id="reportSummary" class="muted" style="margin-bottom: 8px;">Cargando reporte...</div>
+        <div id="reportKpis" class="kpis"></div>
+        <div id="reportRondas"></div>
+        <div class="filtros" id="filtros">
+          <button class="btn-secondary on" data-f="todas" onclick="filtrar('todas')">Todas</button>
+          <button class="btn-secondary" data-f="FALLA" onclick="filtrar('FALLA')">Fallaron</button>
+          <button class="btn-secondary" data-f="ERROR" onclick="filtrar('ERROR')">Con error</button>
+          <button class="btn-secondary" data-f="PASA" onclick="filtrar('PASA')">Pasaron</button>
+          <select id="filtroRonda" onchange="renderizarReporteComoChat(window._reporte)" style="padding:7px 10px;background:#232b36;color:var(--text);border:1px solid var(--border);border-radius:8px"></select>
+          <button class="btn-primary" onclick="exportarFallas('md')">⬇ Exportar fallas para Claude (.md)</button>
+          <button class="btn-secondary" onclick="copiarFallas()">📋 Copiar fallas</button>
+          <button class="btn-secondary" onclick="exportarFallas('json')">⬇ Fallas (.json)</button>
+        </div>
 
         <!-- Vista legible tipo chat con marcas de OK y error -->
         <div id="chatConversationSection">
@@ -245,6 +287,7 @@
       document.getElementById("loginSection").classList.add("hidden");
       document.getElementById("qaPanel").classList.remove("hidden");
       cargarUltimoReporte();
+      iniciarProgreso();
     }
 
     window.addEventListener("DOMContentLoaded", () => {
@@ -283,7 +326,12 @@
           },
           body: JSON.stringify({
             ref: "main",
-            inputs: { suite: suite }
+            inputs: {
+              suite: suite,
+              max_casos: String(Math.max(0, parseInt(document.getElementById("cfgMax").value || "0", 10) || 0)),
+              rondas: String(Math.min(10, Math.max(1, parseInt(document.getElementById("cfgRondas").value || "1", 10) || 1))),
+              restaurar: document.getElementById("cfgRestaurar").checked
+            }
           })
         });
 
@@ -294,6 +342,7 @@
 
         statusBox.innerHTML = `Estado: <strong>Ejecutando "${suite}" en la nube...</strong> Esperando que GitHub Actions finalice (consultando cada 10s).`;
         setTimeout(() => monitorearUltimaEjecucion(repo, token), 8000);
+        iniciarProgreso();
       } catch (err) {
         statusBox.innerHTML = `Estado: <strong style="color:var(--err)">Error al disparar:</strong> ${err.message}`;
         setBotonesBloqueados(false);
@@ -326,9 +375,13 @@
         const color = run.conclusion === "success" ? "var(--ok)" : "var(--err)";
         statusBox.innerHTML = `Estado: <strong style="color:${color}">Finalizado (${run.conclusion})</strong> · Run #${run.run_number}. Cargando reporte...`;
         setBotonesBloqueados(false);
+        window._fallosMonitor = 0;
         setTimeout(() => cargarUltimoReporte(), 3000);
       } catch (err) {
-        statusBox.innerHTML = `Estado: <strong style="color:var(--err)">Error consultando estado:</strong> ${err.message}`;
+        // v2: errores de red transitorios ("Failed to fetch"): reintenta en silencio
+        window._fallosMonitor = (window._fallosMonitor || 0) + 1;
+        if (window._fallosMonitor < 30) { setTimeout(() => monitorearUltimaEjecucion(repo, token), 15000); return; }
+        statusBox.innerHTML = `Estado: <strong style="color:var(--warn)">Sin conexión con GitHub</strong>. Tocá "Actualizar Último Reporte" para reintentar.`;
         setBotonesBloqueados(false);
       }
     }
@@ -359,92 +412,106 @@
       return limpio.slice(-450).trim();
     }
 
+    // ===== v2: reporte por rondas, filtros y exportación =====
+    let _filtro = "todas";
+    function resultadoDe(c) {
+      if (c.resultado) return c.resultado;                       // reportes v2
+      return String(c.estado || "").toUpperCase() === "OK" ? "PASA" : "ERROR";   // reportes anteriores
+    }
+    function filtrar(f) {
+      _filtro = f;
+      document.querySelectorAll("#filtros [data-f]").forEach(b => b.classList.toggle("on", b.dataset.f === f));
+      document.querySelectorAll("#reportKpis .kpi").forEach(k => k.classList.toggle("sel", k.dataset.f === f));
+      renderizarReporteComoChat(window._reporte);
+    }
+    function casosFiltrados(data) {
+      const r = document.getElementById("filtroRonda").value;
+      return (data.resultados || []).filter(c => (!r || String(c.ronda || 1) === r) && (_filtro === "todas" || resultadoDe(c) === _filtro));
+    }
+    function renderizarResumen(data) {
+      const t = data.resultados || [], n = x => t.filter(c => resultadoDe(c) === x).length;
+      const res = data.resumen || { total: t.length, pasaron: n("PASA"), fallaron: n("FALLA"), errores: n("ERROR") };
+      const pct = v => res.total ? Math.round(v * 100 / res.total) + " %" : "–";
+      document.getElementById("reportKpis").innerHTML =
+        `<div class="kpi" data-f="todas" onclick="filtrar('todas')"><span class="muted">Pruebas ejecutadas</span><b>${res.total}</b></div>` +
+        `<div class="kpi" data-f="PASA" onclick="filtrar('PASA')"><span class="muted">Pasaron</span><b style="color:var(--ok)">${res.pasaron}</b><span class="muted">${pct(res.pasaron)}</span></div>` +
+        `<div class="kpi" data-f="FALLA" onclick="filtrar('FALLA')"><span class="muted">Fallaron</span><b style="color:var(--err)">${res.fallaron}</b><span class="muted">${pct(res.fallaron)}</span></div>` +
+        `<div class="kpi" data-f="ERROR" onclick="filtrar('ERROR')"><span class="muted">Error de la prueba</span><b style="color:var(--warn)">${res.errores}</b><span class="muted">${pct(res.errores)}</span></div>`;
+      const rondas = data.rondas || [{ ronda: 1, total: res.total, completados: res.total, pasaron: res.pasaron, fallaron: res.fallaron, errores: res.errores }];
+      document.getElementById("reportRondas").innerHTML = rondas.map(r => barraRonda(r)).join("");
+      const sel = document.getElementById("filtroRonda");
+      sel.innerHTML = `<option value="">Todas las rondas</option>` + rondas.map(r => `<option value="${r.ronda}">Ronda ${r.ronda}</option>`).join("");
+    }
+    function barraRonda(r) {
+      const tot = r.total || 1, w = v => (v * 100 / tot).toFixed(1) + "%";
+      const rest = r.restauracion ? (r.restauracion.ok ? " · demo restaurada" : " · <span style='color:var(--warn)'>sin restaurar</span>") : "";
+      return `<div class="ronda"><div class="ronda-top"><span>Ronda ${r.ronda}: completados ${r.completados}/${r.total}${rest}</span>
+        <span><span style="color:var(--ok)">✓ ${r.pasaron}</span> · <span style="color:var(--err)">✕ ${r.fallaron}</span> · <span style="color:var(--warn)">⚠ ${r.errores}</span></span></div>
+        <div class="barra"><i style="width:${w(r.pasaron)};background:var(--ok)"></i><i style="width:${w(r.fallaron)};background:var(--err)"></i><i style="width:${w(r.errores)};background:var(--warn)"></i></div>
+        ${r.fallas && r.fallas.length ? `<div class="muted" style="margin-top:6px;font-size:.82rem">No pasaron: ${r.fallas.map(escaparHTML).join(", ")}</div>` : ""}</div>`;
+    }
     function renderizarReporteComoChat(data) {
       const list = document.getElementById("chatConversationList");
-      if (!list) return;
-
-      const items = [];
-
-      if (data.saludo_inicial) {
-        items.push({
-          id: "SALUDO-INICIAL",
-          tipo: "Apertura de conversación",
-          estado: data.saludo_inicial.estado || "OK",
-          tiempo: data.saludo_inicial.tiempo_seg,
-          mensajeUsuario: "(Apertura / Carga inicial de Eleonora)",
-          motivoEnvio: data.saludo_inicial.vio_respuesta_nueva ? "Respuesta nueva detectada" : "Sin respuesta nueva",
-          extracto: data.saludo_inicial.extracto_pantalla || "",
-          interrupcion: null,
-          captura: data.saludo_inicial.captura || data.saludo_inicial.captura_relativa || data.saludo_inicial.screenshot || ""
-        });
-      }
-
-      if (Array.isArray(data.resultados)) {
-        data.resultados.forEach((caso, idx) => {
-          items.push({
-            id: caso.id || `CASO-${idx + 1}`,
-            tipo: caso.tipo || "Prueba de chat",
-            estado: caso.estado || "OK",
-            tiempo: caso.tiempo_respuesta_seg,
-            mensajeUsuario: caso.mensaje_enviado || "(sin mensaje enviado)",
-            motivoEnvio: caso.motivo || (caso.enviado_ok === false ? "No enviado" : "Enviado"),
-            extracto: caso.extracto_pantalla || "",
-            interrupcion: caso.interrupcion || null,
-            captura: caso.captura || caso.captura_relativa || caso.screenshot || caso.imagen || ""
-          });
-        });
-      }
-
-      if (!items.length) {
-        list.innerHTML = `<p class="muted">El reporte no contiene casos o saludo inicial para mostrar en formato chat.</p>`;
-        return;
-      }
-
-      list.innerHTML = items.map((item) => {
-        const esOk = String(item.estado).toUpperCase() === "OK" && !item.interrupcion;
-        const cardClass = esOk ? "is-ok" : "is-err";
-        const pill = esOk
-          ? `<span class="pill-ok">✓ TODO BIEN (OK)</span>`
-          : `<span class="pill-err">✕ FALLO / REVISAR (${escaparHTML(item.estado)})</span>`;
-
-        const respuestaBot = extraerRespuestaEleonora(item.extracto);
-        const tiempoTxt = item.tiempo !== undefined && item.tiempo !== null ? `${item.tiempo}s` : "";
-
-        let diagnostico = `<div class="chat-flag flag-ok">✓ Sin errores ni interrupciones en este paso.</div>`;
-        if (item.interrupcion) {
-          diagnostico = `<div class="chat-flag flag-warn">⚠ Interrupción detectada: ${escaparHTML(item.interrupcion)}</div>`;
-        } else if (!esOk) {
-          diagnostico = `<div class="chat-flag flag-err">✕ El caso terminó con estado "${escaparHTML(item.estado)}". Revisá el extracto.</div>`;
-        }
-
-        const linkCaptura = item.captura
-          ? `<a class="shot-link" href="${normalizarRutaCaptura(item.captura)}" target="_blank" rel="noopener noreferrer">🖼 Ver captura (${escaparHTML(item.id)})</a>`
-          : "";
-
-        return `
-          <div class="chat-case ${cardClass}">
-            <div class="chat-case-header">
-              <div class="chat-case-title">${escaparHTML(item.id)} · <span class="muted">${escaparHTML(item.tipo)}</span></div>
-              <div class="chat-meta">
-                ${tiempoTxt ? `<span>Tiempo: <strong>${escaparHTML(tiempoTxt)}</strong></span>` : ""}
-                ${pill}
-              </div>
-            </div>
-            <div class="bubble-user">
-              <div class="bubble-label">Usuario QA (${escaparHTML(item.motivoEnvio)})</div>
-              <div>${escaparHTML(item.mensajeUsuario)}</div>
-            </div>
-            <div class="bubble-bot">
-              <div class="bubble-label">Eleonora</div>
-              <div>${escaparHTML(respuestaBot || "(Sin respuesta visible en el extracto)")}</div>
-            </div>
-            <div class="chat-footer">
-              ${diagnostico}
-              ${linkCaptura}
-            </div>
-          </div>
-        `;
+      if (!list || !data) return;
+      const casos = casosFiltrados(data);
+      if (!casos.length) { list.innerHTML = `<p class="muted">No hay casos para este filtro.</p>`; return; }
+      list.innerHTML = casos.map((c, idx) => {
+        const r = resultadoDe(c), ok = r === "PASA";
+        const pill = ok ? `<span class="pill-ok">✓ PASÓ</span>` : r === "FALLA" ? `<span class="pill-err">✕ FALLÓ</span>` : `<span class="pill-warn">⚠ ERROR DE LA PRUEBA</span>`;
+        const pasos = Array.isArray(c.pasos) && c.pasos.length ? c.pasos
+          : [{ usuario: c.mensaje_enviado || "", eleonora: extraerRespuestaEleonora(c.extracto_pantalla || ""), tiempo_seg: c.tiempo_respuesta_seg }];
+        const conv = pasos.map(p => `
+            <div class="bubble-user"><div class="bubble-label">Usuario QA${p.tiempo_seg != null ? " · respuesta en " + escaparHTML(p.tiempo_seg) + " s" : ""}</div><div>${escaparHTML(p.usuario)}</div></div>
+            <div class="bubble-bot"><div class="bubble-label">Eleonora</div><div style="white-space:pre-wrap">${escaparHTML(p.eleonora || "(sin respuesta nueva)")}</div></div>`).join("");
+        const shot = c.captura ? `<a class="shot-link" href="${normalizarRutaCaptura(c.captura)}" target="_blank" rel="noopener noreferrer">🖼 Ver captura</a>` : "";
+        return `<details class="chat-case ${ok ? "is-ok" : "is-err"}" ${ok ? "" : "open"}>
+          <summary class="chat-case-header" style="cursor:pointer;list-style:none">
+            <div class="chat-case-title">${escaparHTML(c.id)} · <span class="muted">Ronda ${escaparHTML(c.ronda || 1)} · ${escaparHTML(c.categoria || c.tipo || "")}</span></div>
+            <div class="chat-meta">${c.tiempo_total_seg != null ? `<span>${escaparHTML(c.tiempo_total_seg)} s</span>` : ""}${pill}</div>
+          </summary>
+          ${c.resultado_esperado ? `<div class="motivo muted"><b>Esperado:</b> ${escaparHTML(c.resultado_esperado)}</div>` : ""}
+          ${conv}
+          <div class="chat-footer"><div class="chat-flag ${ok ? "flag-ok" : r === "FALLA" ? "flag-err" : "flag-warn"}">${escaparHTML(c.motivo || (ok ? "OK" : "Revisar"))}${c.metodo ? ` <span class="muted">(${escaparHTML(c.metodo)})</span>` : ""}</div>${shot}</div>
+        </details>`;
       }).join("");
+    }
+    function textoFallas(data) {
+      const f = (data.resultados || []).filter(c => resultadoDe(c) !== "PASA");
+      const res = data.resumen || {};
+      let t = `# Fallas del QA de Eleonora · ${data.timestamp || ""}\n\nRondas: ${data.total_rondas || 1} · Total: ${res.total ?? (data.resultados || []).length} · Pasaron: ${res.pasaron ?? "-"} · Fallaron: ${res.fallaron ?? "-"} · Errores: ${res.errores ?? "-"}\n\n`;
+      f.forEach(c => {
+        t += `## ${c.id} · ronda ${c.ronda || 1} · ${resultadoDe(c)}\n- Motivo: ${c.motivo || c.estado || ""}\n- Mensaje: ${c.mensaje_enviado || ""}\n- Esperado: ${c.resultado_esperado || ""}\n`;
+        (c.pasos || []).forEach(p => { t += `- Usuario: ${p.usuario}\n  Eleonora: ${String(p.eleonora || "").slice(0, 600).replace(/\n/g, " ")}\n`; });
+        t += `- Hora: ${c.hora || ""} · Captura: ${c.captura || ""}\n\n`;
+      });
+      return { texto: t, lista: f };
+    }
+    function exportarFallas(tipo) {
+      const data = window._reporte; if (!data) return;
+      const { texto, lista } = textoFallas(data);
+      const blob = tipo === "json" ? new Blob([JSON.stringify(lista, null, 2)], { type: "application/json" }) : new Blob([texto], { type: "text/markdown" });
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+      a.download = `fallas_qa_${data.timestamp || "reporte"}.${tipo === "json" ? "json" : "md"}`; a.click();
+    }
+    async function copiarFallas() {
+      const data = window._reporte; if (!data) return;
+      try { await navigator.clipboard.writeText(textoFallas(data).texto); alert("Fallas copiadas: pegalas en Claude."); } catch (e) { exportarFallas("md"); }
+    }
+    // ===== v2: progreso en vivo (rama qa-progreso, archivo progreso.json) =====
+    let _progTimer = null;
+    function iniciarProgreso() { if (_progTimer) clearInterval(_progTimer); leerProgreso(); _progTimer = setInterval(leerProgreso, 8000); }
+    async function leerProgreso() {
+      const repo = localStorage.getItem("qa_gh_repo"), token = localStorage.getItem("qa_gh_token");
+      if (!repo || !token) return;
+      try {
+        const r = await fetch(`https://api.github.com/repos/${repo}/contents/progreso.json?ref=qa-progreso&t=${Date.now()}`, {
+          headers: { "Accept": "application/vnd.github.raw+json", "Authorization": `Bearer ${token}` }, cache: "no-store" });
+        if (!r.ok) return;
+        const p = await r.json();
+        document.getElementById("progresoMsg").innerHTML = `${p.estado === "terminado" ? "✓" : "⏳"} ${escaparHTML(p.mensaje || "")} <span class="muted">· actualizado ${escaparHTML(p.actualizado || "")} · run ${escaparHTML(p.run_id || "")}</span>`;
+        document.getElementById("progresoRondas").innerHTML = (p.rondas || []).map(barraRonda).join("");
+        if (p.estado === "terminado" && _progTimer) { clearInterval(_progTimer); _progTimer = null; }
+      } catch (e) { /* red inestable: reintenta en el próximo ciclo sin mostrar error */ }
     }
 
     async function cargarUltimoReporte() {
@@ -464,6 +531,8 @@
         document.getElementById("reportSummary").innerHTML =
           `Suite: <strong>${escaparHTML(data.suite || "-")}</strong> · Estado general: ${badgeEstado} · Timestamp: <strong>${escaparHTML(data.timestamp || "-")}</strong>`;
 
+        window._reporte = data;
+        renderizarResumen(data);
         renderizarReporteComoChat(data);
       } catch (err) {
         document.getElementById("reportSummary").textContent = "No se pudo leer reports/latest_report.json todavía.";
