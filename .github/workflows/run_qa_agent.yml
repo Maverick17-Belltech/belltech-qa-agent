@@ -17,15 +17,29 @@ on:
         required: false
         default: "0"
         type: string
+      rondas:
+        description: "Cantidad de rondas (repite todos los casos N veces, 1 a 10)"
+        required: false
+        default: "1"
+        type: string
+      restaurar:
+        description: "Restaurar la demo antes de cada ronda (requiere el secreto BYS_ADMIN_KEY)"
+        required: false
+        default: true
+        type: boolean
 
 permissions:
   contents: write
   actions: read
 
+concurrency:
+  group: qa-agent
+  cancel-in-progress: false
+
 jobs:
   run-qa:
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 350
     env:
       TZ: America/Argentina/Buenos_Aires
     steps:
@@ -52,6 +66,12 @@ jobs:
           QA_HEADLESS: "true"
           QA_MAX_CASOS: ${{ inputs.max_casos }}
           QA_AUTO_LOGIN: "true"
+          QA_RONDAS: ${{ inputs.rondas }}
+          QA_RESTAURAR: ${{ inputs.restaurar }}
+          BYS_ADMIN_KEY: ${{ secrets.BYS_ADMIN_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          QA_JUEZ_MODELO: ${{ vars.QA_JUEZ_MODELO }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           python qa_runner/chat_qa_agent.py
 
@@ -64,6 +84,7 @@ jobs:
           python qa_runner/voice_deepgram_agent.py
 
       - name: Commit and push reports
+        if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
