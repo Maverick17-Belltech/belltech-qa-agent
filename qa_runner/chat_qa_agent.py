@@ -276,7 +276,9 @@ BYS_API = os.environ.get("BYS_API_URL", "https://bys-api.bt-arg-demo.workers.dev
 
 def _http_json(url: str, metodo: str = "GET", cuerpo=None, headers=None, timeout: int = 60):
     data = None if cuerpo is None else json.dumps(cuerpo).encode("utf-8")
-    req = urllib.request.Request(url, data=data, method=metodo, headers=headers or {})
+    h = {"User-Agent": "Mozilla/5.0 (BelltechQA/2.4)"}   # v2.4: algunos firewalls bloquean "Python-urllib"
+    h.update(headers or {})
+    req = urllib.request.Request(url, data=data, method=metodo, headers=h)
     if data is not None:
         req.add_header("Content-Type", "application/json")
     try:
@@ -661,7 +663,7 @@ def ejecutar_chat_qa():
             shutil.copyfile(ultima_abs, latest_png)
     no_ok = [r for r in todos if r["resultado"] != "PASA"]
     reporte = {
-        "suite": "chat_qa", "version_agente": "2.3", "timestamp": timestamp, "estado_general": "ERROR" if no_ok else "OK",
+        "suite": "chat_qa", "version_agente": "2.4", "timestamp": timestamp, "estado_general": "ERROR" if no_ok else "OK",
         "url": url, "total_rondas": total_rondas, "casos_por_ronda": len(casos),
         "evaluacion": "juez_claude" if os.environ.get("ANTHROPIC_API_KEY") else ("juez_gemini" if os.environ.get("GEMINI_API_KEY") else "reglas"),
         "resumen": {"total": len(todos), "pasaron": sum(r["resultado"] == "PASA" for r in todos),

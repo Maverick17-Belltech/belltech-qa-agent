@@ -158,7 +158,7 @@
   <header>
     <div class="brand">
       <span>Belltech</span>
-      <span class="badge">QA AGENT TEST · ADMIN · v2.3</span>
+      <span class="badge">QA AGENT TEST · ADMIN · v2.4</span>
     </div>
     <a class="back-link" href="../index.html">← Volver a la demo de Eleonora</a>
   </header>
@@ -225,7 +225,20 @@
       </div>
 
       <div class="card">
-        <h2>Último Reporte Generado</h2>
+        <h2>Reportes</h2>
+        <div class="filtros" id="historial" style="margin-bottom:10px">
+          <select id="histPeriodo" onchange="listarHistorial()" style="padding:7px 10px;background:#232b36;color:var(--text);border:1px solid var(--border);border-radius:8px">
+            <option value="ultimo">Último reporte</option>
+            <option value="1h">Última hora</option>
+            <option value="hoy" selected>Hoy</option>
+            <option value="24h">Últimas 24 h</option>
+            <option value="semana">Esta semana</option>
+            <option value="mes">Este mes</option>
+            <option value="todos">Todos</option>
+          </select>
+          <select id="histCorrida" onchange="cargarSeleccion()" style="padding:7px 10px;background:#232b36;color:var(--text);border:1px solid var(--border);border-radius:8px;min-width:260px"></select>
+          <span id="histInfo" class="muted" style="font-size:.85rem"></span>
+        </div>
         <div id="reportSummary" class="muted" style="margin-bottom: 8px;">Cargando reporte...</div>
         <div id="reportKpis" class="kpis"></div>
         <div id="reportRondas"></div>
@@ -292,7 +305,7 @@
     function mostrarPanel() {
       document.getElementById("loginSection").classList.add("hidden");
       document.getElementById("qaPanel").classList.remove("hidden");
-      cargarUltimoReporte();
+      listarHistorial();
       iniciarProgreso();
     }
 
@@ -382,7 +395,7 @@
         statusBox.innerHTML = `Estado: <strong style="color:${color}">Finalizado (${run.conclusion})</strong> · Run #${run.run_number}. Cargando reporte...`;
         setBotonesBloqueados(false);
         window._fallosMonitor = 0;
-        setTimeout(() => cargarUltimoReporte(), 3000);
+        setTimeout(() => listarHistorial(), 3000);
       } catch (err) {
         // v2: errores de red transitorios ("Failed to fetch"): reintenta en silencio
         window._fallosMonitor = (window._fallosMonitor || 0) + 1;
@@ -452,10 +465,11 @@
     }
     function barraRonda(r) {
       const tot = r.total || 1, w = v => (v * 100 / tot).toFixed(1) + "%";
-      const rest = r.restauracion ? (r.restauracion.ok ? " · demo restaurada" : " · <span style='color:var(--warn)'>sin restaurar</span>") : "";
+      const rest = r.restauracion ? (r.restauracion.ok ? " · demo restaurada" : ` · <span style='color:var(--warn)' title="${escaparHTML(r.restauracion.detalle || "")}">sin restaurar</span>`) : "";
       return `<div class="ronda"><div class="ronda-top"><span>Ronda ${r.ronda}: completados ${r.completados}/${r.total}${rest}</span>
         <span><span style="color:var(--ok)">✓ ${r.pasaron}</span> · <span style="color:var(--err)">✕ ${r.fallaron}</span> · <span style="color:var(--rev)">? ${r.revisar || 0}</span> · <span style="color:var(--warn)">⚠ ${r.errores}</span></span></div>
         <div class="barra"><i style="width:${w(r.pasaron)};background:var(--ok)"></i><i style="width:${w(r.fallaron)};background:var(--err)"></i><i style="width:${w(r.revisar || 0)};background:var(--rev)"></i><i style="width:${w(r.errores)};background:var(--warn)"></i></div>
+        ${r.restauracion && !r.restauracion.ok && r.restauracion.detalle ? `<div style="margin-top:6px;font-size:.82rem;color:var(--warn)">Restauración: ${escaparHTML(r.restauracion.detalle)}</div>` : ""}
         ${r.fallas && r.fallas.length ? `<div class="muted" style="margin-top:6px;font-size:.82rem">No pasaron: ${r.fallas.map(escaparHTML).join(", ")}</div>` : ""}</div>`;
     }
     function renderizarReporteComoChat(data) {
@@ -526,26 +540,86 @@
       } catch (e) { /* red inestable: reintenta en el próximo ciclo sin mostrar error */ }
     }
 
+    // ===== v2.4: historial de reportes con filtro por período =====
+    let _histArchivos = [];
+    function tsDeNombre(n) {
+      const m = n.match(/_(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2})\.json$/);
+      return m ? new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]) : null;   // hora Argentina (como la escribe el agente)
+    }
+    function ahoraAR() { return new Date(new Date().toLocaleString("en-US", { timeZone: "America/Argentina/Buenos_Aires" })); }
+    function desdePeriodo(p) {
+      const a = ahoraAR(), d = new Date(a);
+      if (p === "1h") return new Date(a - 3600e3);
+      if (p === "24h") return new Date(a - 86400e3);
+      if (p === "hoy") { d.setHours(0, 0, 0, 0); return d; }
+      if (p === "semana") { d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d; }
+      if (p === "mes") { d.setHours(0, 0, 0, 0); d.setDate(1); return d; }
+      return new Date(0);
+    }
+    function fmtTs(d) { const z = x => String(x).padStart(2, "0"); return `${z(d.getDate())}-${z(d.getMonth() + 1)}-${d.getFullYear()} ${z(d.getHours())}:${z(d.getMinutes())}`; }
+    async function ghArchivo(ruta) {
+      const repo = localStorage.getItem("qa_gh_repo"), token = localStorage.getItem("qa_gh_token");
+      const r = await fetch(`https://api.github.com/repos/${repo}/contents/${ruta}?t=${Date.now()}`,
+        { headers: { "Authorization": `Bearer ${token}`, "Accept": "application/vnd.github.raw+json" }, cache: "no-store" });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      return r.json();
+    }
+    async function listarHistorial() {
+      const per = document.getElementById("histPeriodo").value, sel = document.getElementById("histCorrida"), info = document.getElementById("histInfo");
+      if (per === "ultimo") { sel.style.display = "none"; info.textContent = ""; return cargarUltimoReporte(); }
+      sel.style.display = "";
+      try {
+        const lista = await ghArchivo("reports");
+        _histArchivos = (Array.isArray(lista) ? lista : []).map(f => ({ nombre: f.name, fecha: tsDeNombre(f.name) }))
+          .filter(f => f.fecha && /^chat_qa_/.test(f.nombre)).sort((a, b) => b.fecha - a.fecha);
+      } catch (e) { info.textContent = "No se pudo listar el historial (el token necesita Contents: Read)."; return; }
+      const desde = desdePeriodo(per), enPer = _histArchivos.filter(f => f.fecha >= desde);
+      sel.innerHTML = (enPer.length > 1 ? `<option value="__todas">Todas las corridas del período (${enPer.length}) – combinado</option>` : "") +
+        enPer.map(f => `<option value="${escaparHTML(f.nombre)}">${fmtTs(f.fecha)} · ${escaparHTML(f.nombre)}</option>`).join("");
+      info.textContent = enPer.length ? `${enPer.length} corrida(s) en el período` : "No hay corridas en este período";
+      if (enPer.length) cargarSeleccion(); else { document.getElementById("reportSummary").textContent = "Sin corridas en el período elegido."; document.getElementById("reportKpis").innerHTML = ""; document.getElementById("reportRondas").innerHTML = ""; document.getElementById("chatConversationList").innerHTML = ""; }
+    }
+    async function cargarSeleccion() {
+      const v = document.getElementById("histCorrida").value, per = document.getElementById("histPeriodo").value;
+      document.getElementById("reportSummary").textContent = "Cargando…";
+      try {
+        let data;
+        if (v === "__todas") {
+          const desde = desdePeriodo(per), archivos = _histArchivos.filter(f => f.fecha >= desde).slice(0, 30);
+          const reps = await Promise.all(archivos.map(f => ghArchivo("reports/" + f.nombre).then(d => ({ d, f })).catch(() => null)));
+          const resultados = [], rondas = [];
+          reps.filter(Boolean).forEach(({ d, f }) => {
+            const et = fmtTs(f.fecha);
+            (d.resultados || []).forEach(c => resultados.push(Object.assign({}, c, { ronda: `${et} · R${c.ronda || 1}` })));
+            (d.rondas || []).forEach(r => rondas.push(Object.assign({}, r, { ronda: `${et} · R${r.ronda}` })));
+          });
+          const n = x => resultados.filter(c => resultadoDe(c) === x).length;
+          data = { suite: "chat_qa", timestamp: `${archivos.length} corridas`, estado_general: resultados.some(c => resultadoDe(c) !== "PASA") ? "ERROR" : "OK",
+                   resumen: { total: resultados.length, pasaron: n("PASA"), fallaron: n("FALLA"), revisar: n("REVISAR"), errores: n("ERROR") }, rondas, resultados };
+        } else {
+          data = await ghArchivo("reports/" + v);
+        }
+        mostrarReporte(data);
+      } catch (e) { document.getElementById("reportSummary").textContent = "No se pudo cargar el reporte: " + e.message; }
+    }
+    function mostrarReporte(data) {
+      document.getElementById("reportJson").textContent = JSON.stringify(data, null, 2);
+      const estadoOk = String(data.estado_general || "").toUpperCase() === "OK";
+      const badgeEstado = estadoOk ? `<strong style="color:var(--ok)">OK</strong>` : `<strong style="color:var(--err)">${escaparHTML(data.estado_general || "ERROR")}</strong>`;
+      document.getElementById("reportSummary").innerHTML =
+        `Suite: <strong>${escaparHTML(data.suite || "-")}</strong> · Estado general: ${badgeEstado} · Timestamp: <strong>${escaparHTML(data.timestamp || "-")}</strong>` +
+        (data.evaluacion ? ` · Evaluación: <strong>${escaparHTML(data.evaluacion)}</strong>` : "");
+      window._reporte = data;
+      renderizarResumen(data);
+      renderizarReporteComoChat(data);
+    }
+
     async function cargarUltimoReporte() {
       try {
-        const res = await fetch(`./reports/latest_report.json?t=${Date.now()}`);
-        if (!res.ok) {
-          throw new Error(`HTTP ${res.status}`);
-        }
-        const data = await res.json();
-        document.getElementById("reportJson").textContent = JSON.stringify(data, null, 2);
-
-        const estadoOk = String(data.estado_general || "").toUpperCase() === "OK";
-        const badgeEstado = estadoOk
-          ? `<strong style="color:var(--ok)">${escaparHTML(data.estado_general || "OK")}</strong>`
-          : `<strong style="color:var(--err)">${escaparHTML(data.estado_general || "ERROR")}</strong>`;
-
-        document.getElementById("reportSummary").innerHTML =
-          `Suite: <strong>${escaparHTML(data.suite || "-")}</strong> · Estado general: ${badgeEstado} · Timestamp: <strong>${escaparHTML(data.timestamp || "-")}</strong>`;
-
-        window._reporte = data;
-        renderizarResumen(data);
-        renderizarReporteComoChat(data);
+        let data;
+        try { data = await ghArchivo("reports/latest_report.json"); }          // v2.4: sin esperar a GitHub Pages
+        catch (e) { const res = await fetch(`./reports/latest_report.json?t=${Date.now()}`); if (!res.ok) throw new Error(`HTTP ${res.status}`); data = await res.json(); }
+        mostrarReporte(data);
       } catch (err) {
         document.getElementById("reportSummary").textContent = "No se pudo leer reports/latest_report.json todavía.";
         document.getElementById("chatConversationList").innerHTML =
